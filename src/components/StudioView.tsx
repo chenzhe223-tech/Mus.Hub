@@ -36,6 +36,7 @@ import type {
   ProductionMode,
   PromoDirectionId,
   PromoPlan,
+  PromoThemeStyle,
   RatioId,
   Song,
   TemplateId,
@@ -52,7 +53,11 @@ import {
 import { PosterCanvas } from './PosterCanvas';
 import { TimelineInspectorBar } from './TimelineInspectorBar';
 import { PromoPlannerPanel } from './PromoPlannerPanel';
-import { generateSmartPromoPlan } from '../utils/promoPlanner';
+import {
+  detectDefaultVideoStyle,
+  generateSmartPromoPlan,
+  VIDEO_ANIMATION_STYLES,
+} from '../utils/promoPlanner';
 import { withAlpha } from '../utils/color';
 import { audioEngine } from '../utils/audioEngine';
 import {
@@ -481,7 +486,18 @@ export const StudioView: React.FC<StudioViewProps> = ({
     setPromoPlan((prev) =>
       generateSmartPromoPlan(song, config, lyricsLines, 'smart', prev.customImages)
     );
-    showToast(`已为《${song.title}》智能匹配专属宣发策划`);
+    onUpdateConfig({ videoStyle: undefined });
+    showToast(`已为《${song.title}》智能匹配专属宣发策划与动画`);
+  };
+
+  const activeVideoStyle: PromoThemeStyle =
+    productionMode === 'promo'
+      ? promoPlan.themeStyle
+      : config.videoStyle || detectDefaultVideoStyle(song, config);
+
+  const handleSelectVideoStyle = (style: PromoThemeStyle) => {
+    onUpdateConfig({ videoStyle: style });
+    setPromoPlan((prev) => ({ ...prev, themeStyle: style }));
   };
 
   const handleDirectorTogglePlay = () => {
@@ -697,6 +713,34 @@ export const StudioView: React.FC<StudioViewProps> = ({
             </div>
           </div>
 
+          {/* 10 Video Animation Styles Quick Switcher (for both Lyric MV & Promo Video) */}
+          {productionMode !== 'poster' && (
+            <div className="relative z-10 flex items-center gap-1.5 overflow-x-auto pb-2.5 mb-2 no-scrollbar">
+              <span className="shrink-0 font-tech text-[10px] text-[var(--ink-muted)] mr-1">
+                动画风格:
+              </span>
+              {VIDEO_ANIMATION_STYLES.map((st) => {
+                const active = activeVideoStyle === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    disabled={isRecording}
+                    title={st.desc}
+                    onClick={() => handleSelectVideoStyle(st.id)}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] border transition ${
+                      active
+                        ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)] font-medium'
+                        : 'bg-[var(--bg-inset)] border-[var(--line-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Poster Canvas Plinth */}
           <div className="relative z-10 flex items-center justify-center py-2">
             <PosterCanvas
@@ -878,6 +922,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
           <PromoPlannerPanel
             plan={promoPlan}
             onChangePlan={setPromoPlan}
+            onSelectVideoStyle={handleSelectVideoStyle}
             onApplyDirection={handleApplyPromoDirection}
             onResetSmart={handleResetSmartPromo}
             showToast={showToast}

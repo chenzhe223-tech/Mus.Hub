@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { ImagePlus, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import type { PromoDirectionId, PromoPlan, PromoThemeStyle } from '../types';
+import { VIDEO_ANIMATION_STYLES } from '../utils/promoPlanner';
 
 interface PromoPlannerPanelProps {
   plan: PromoPlan;
   onChangePlan: (next: PromoPlan) => void;
+  onSelectVideoStyle?: (style: PromoThemeStyle) => void;
   onApplyDirection: (direction: PromoDirectionId) => void;
   onResetSmart: () => void;
   showToast: (msg: string) => void;
@@ -17,16 +19,10 @@ const DIRECTIONS: Array<{ id: PromoDirectionId; label: string; desc: string }> =
   { id: 'brand-feature', label: '产品推广', desc: '能力卖点' },
 ];
 
-const THEME_STYLES: Array<{ id: PromoThemeStyle; label: string }> = [
-  { id: 'darkroom', label: '夜色黑胶' },
-  { id: 'warm-film', label: '暖调胶片' },
-  { id: 'editorial', label: '杂志网格' },
-  { id: 'neon', label: '脉冲霓虹' },
-];
-
 export const PromoPlannerPanel: React.FC<PromoPlannerPanelProps> = ({
   plan,
   onChangePlan,
+  onSelectVideoStyle,
   onApplyDirection,
   onResetSmart,
   showToast,
@@ -137,24 +133,33 @@ export const PromoPlannerPanel: React.FC<PromoPlannerPanelProps> = ({
         </div>
       </div>
 
-      {/* 2. Visual Atmosphere Style */}
+      {/* 2. Video Animation Style (10 Styles) */}
       <div className="space-y-2">
-        <span className="text-xs font-medium text-[var(--ink-secondary)]">2. 视觉基调（改变光影与网格质感）</span>
-        <div className="grid grid-cols-4 gap-1.5">
-          {THEME_STYLES.map((st) => {
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium text-[var(--ink-secondary)]">2. 视频动画风格（光影 · 粒子 · 运镜）</span>
+          <span className="font-tech text-[10px] text-[var(--accent)]">10 STYLES</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-2 gap-1.5">
+          {VIDEO_ANIMATION_STYLES.map((st) => {
             const active = plan.themeStyle === st.id;
             return (
               <button
                 key={st.id}
                 type="button"
-                onClick={() => onChangePlan({ ...plan, themeStyle: st.id })}
-                className={`py-2 px-1.5 rounded-lg text-[11px] border transition ${
+                onClick={() => {
+                  onChangePlan({ ...plan, themeStyle: st.id });
+                  onSelectVideoStyle?.(st.id);
+                }}
+                className={`py-2 px-2.5 rounded-lg text-left border transition ${
                   active
-                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] border-transparent font-medium'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)] border-transparent'
                     : 'bg-[var(--bg-inset)] border-[var(--line-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                {st.label}
+                <div className="text-[11px] font-semibold truncate">{st.label}</div>
+                <div className={`text-[10px] truncate ${active ? 'opacity-80' : 'text-[var(--ink-muted)]'}`}>
+                  {st.desc}
+                </div>
               </button>
             );
           })}

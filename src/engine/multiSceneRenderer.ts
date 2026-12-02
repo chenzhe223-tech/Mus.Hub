@@ -5,7 +5,7 @@ import { drawScannableQr } from '../utils/qr';
 import { audioEngine } from '../utils/audioEngine';
 import { formatSecondsMMSS, mulberry32 } from '../utils/deterministicMotion';
 import { fitSingleLineFont, wrapCanvasLines } from '../utils/textWrap';
-import { generateSmartPromoPlan } from '../utils/promoPlanner';
+import { detectDefaultVideoStyle, generateSmartPromoPlan } from '../utils/promoPlanner';
 import {
   clamp01,
   computeSceneAlpha,
@@ -189,6 +189,118 @@ function drawBackdrop(
       ctx.strokeStyle = withAlpha(pal.accent, 0.18 - ring * 0.04);
       ctx.lineWidth = 1.8;
       ctx.stroke();
+    }
+  } else if (themeStyle === 'snowfall') {
+    // Multilayer winter snowflakes & warm starlight glints
+    const rand = mulberry32(0x12252026);
+    for (let i = 0; i < 48; i++) {
+      const bx = rand() * W;
+      const by = rand() * H;
+      const r = 1.5 + rand() * 3.4;
+      const speedY = 26 + rand() * 44;
+      const sway = Math.sin(tSec * (0.85 + rand()) + i) * 18;
+      const px = (((bx + sway) % W) + W) % W;
+      const py = (by + tSec * speedY) % H;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fillStyle = pal.light ? withAlpha(pal.accent, 0.25 + rand() * 0.35) : withAlpha('#ffffff', 0.25 + rand() * 0.45);
+      ctx.fill();
+    }
+  } else if (themeStyle === 'fireworks') {
+    // Deterministic radial fireworks bursts with golden ember trails
+    const burstSeeds = [
+      { cx: W * 0.26, cy: H * 0.28, offset: 0.0, col: pal.accent },
+      { cx: W * 0.74, cy: H * 0.24, offset: 0.9, col: pal.accent2 || '#ff7b54' },
+      { cx: W * 0.5, cy: H * 0.38, offset: 1.7, col: '#ffd97d' },
+    ];
+    for (let b = 0; b < burstSeeds.length; b++) {
+      const bs = burstSeeds[b];
+      const period = 2.6;
+      const age = ((tSec + bs.offset) % period) / period;
+      const radiusMax = Math.min(W, H) * 0.28;
+      const spread = easeOutCubic(age) * radiusMax;
+      const fade = (1 - age) * (age > 0.08 ? 0.65 : age * 8);
+      const rays = 16;
+      for (let k = 0; k < rays; k++) {
+        const ang = (k / rays) * Math.PI * 2 + b * 0.3;
+        const drop = age * age * 38;
+        const ex = bs.cx + Math.cos(ang) * spread;
+        const ey = bs.cy + Math.sin(ang) * spread + drop;
+        const tx = bs.cx + Math.cos(ang) * Math.max(0, spread - 26);
+        const ty = bs.cy + Math.sin(ang) * Math.max(0, spread - 26) + drop * 0.6;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(ex, ey);
+        ctx.strokeStyle = withAlpha(bs.col, Math.max(0, fade * 0.78));
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(ex, ey, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = withAlpha('#ffffff', Math.max(0, fade));
+        ctx.fill();
+      }
+    }
+  } else if (themeStyle === 'cinema-scope') {
+    // Warm horizontal anamorphic lens flare sweep
+    const flareY = H * 0.44;
+    const flareAlpha = 0.12 + 0.06 * Math.sin(tSec * 1.4);
+    const flare = ctx.createLinearGradient(0, flareY - 12, W, flareY + 12);
+    flare.addColorStop(0, withAlpha(pal.accent, 0));
+    flare.addColorStop(0.5, withAlpha(pal.accent, flareAlpha));
+    flare.addColorStop(1, withAlpha(pal.accent, 0));
+    ctx.fillStyle = flare;
+    ctx.fillRect(0, flareY - 14, W, 28);
+  } else if (themeStyle === 'kinetic-type') {
+    // Scrolling bold diagonal background ticker typography + beat slash lines
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(-0.18);
+    ctx.fillStyle = withAlpha(pal.text, 0.05);
+    ctx.font = '800 72px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    ctx.textAlign = 'center';
+    const shiftX = ((tSec * 90) % 420) - 210;
+    for (let row = -3; row <= 3; row++) {
+      const dir = row % 2 === 0 ? 1 : -1;
+      ctx.fillText('SONIC ARCHIVE · SOUND MOTION · LIVE BEAT', shiftX * dir, row * 165);
+    }
+    ctx.restore();
+  } else if (themeStyle === 'vhs-glitch') {
+    // Retro CRT scanlines + deterministic periodic RGB chromatic jitter bars
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    for (let sy = 0; sy < H; sy += 6) {
+      ctx.fillRect(0, sy, W, 1.5);
+    }
+    const glitchWindow = tSec % 2.1;
+    if (glitchWindow < 0.16) {
+      const rand = mulberry32(Math.floor(tSec * 10) + 77);
+      for (let g = 0; g < 3; g++) {
+        const gy = rand() * H;
+        const gh = 8 + rand() * 18;
+        ctx.fillStyle = g % 2 === 0 ? 'rgba(0, 240, 255, 0.14)' : 'rgba(255, 45, 110, 0.14)';
+        ctx.fillRect((rand() - 0.5) * 28, gy, W, gh);
+      }
+    }
+  } else if (themeStyle === 'aurora') {
+    // Undulating Northern Lights Bezier curtains + constellation stars
+    const colors = [pal.accent, pal.accent2 || '#34d399', '#818cf8'];
+    for (let layer = 0; layer < 3; layer++) {
+      const baseY = H * (0.24 + layer * 0.14);
+      const grad = ctx.createLinearGradient(0, baseY - 110, 0, baseY + 130);
+      grad.addColorStop(0, withAlpha(colors[layer], 0));
+      grad.addColorStop(0.5, withAlpha(colors[layer], pal.light ? 0.11 : 0.2));
+      grad.addColorStop(1, withAlpha(colors[layer], 0));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, baseY + 120);
+      for (let x = 0; x <= W; x += W / 8) {
+        const wave = Math.sin(x * 0.007 + tSec * (0.65 + layer * 0.22) + layer) * 48;
+        ctx.lineTo(x, baseY + wave);
+      }
+      ctx.lineTo(W, baseY + 130);
+      ctx.closePath();
+      ctx.fill();
     }
   }
 
@@ -1104,6 +1216,82 @@ function drawOutroScene(
 }
 
 /**
+ * Foreground overlay layer for distinctive video animation styles
+ * (e.g. CinemaScope letterbox bars, VHS camcorder HUD, near-field snowfall, corner ticks).
+ */
+function drawStyleForegroundOverlay(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  tSec: number,
+  pal: Palette,
+  style: PromoThemeStyle
+) {
+  ctx.save();
+  if (style === 'cinema-scope') {
+    const barH = Math.round(H * 0.068);
+    ctx.fillStyle = '#070709';
+    ctx.fillRect(0, 0, W, barH);
+    ctx.fillRect(0, H - barH, W, barH);
+    ctx.strokeStyle = withAlpha(pal.accent, 0.28);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, barH);
+    ctx.lineTo(W, barH);
+    ctx.moveTo(0, H - barH);
+    ctx.lineTo(W, H - barH);
+    ctx.stroke();
+  } else if (style === 'vhs-glitch') {
+    // Camcorder L-bracket reticle & blinking REC HUD
+    const m = 34;
+    const len = 26;
+    ctx.strokeStyle = withAlpha('#ffffff', 0.48);
+    ctx.lineWidth = 2;
+    for (const [cx, cy, sx, sy] of [
+      [m, m, 1, 1],
+      [W - m, m, -1, 1],
+      [m, H - m, 1, -1],
+      [W - m, H - m, -1, -1],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + sy * len);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + sx * len, cy);
+      ctx.stroke();
+    }
+    ctx.font = '700 13px "SFMono-Regular", Consolas, monospace';
+    ctx.fillStyle = Math.sin(tSec * 4) > 0 ? '#ef4444' : 'rgba(239,68,68,0.35)';
+    ctx.textAlign = 'left';
+    ctx.fillText('● PLAY · SP · VHS', m + 12, m + 22);
+  } else if (style === 'snowfall') {
+    // Near-camera soft blurred bokeh flakes
+    const rand = mulberry32(0x998877);
+    for (let i = 0; i < 8; i++) {
+      const bx = rand() * W;
+      const by = rand() * H;
+      const r = 6 + rand() * 9;
+      const px = (((bx + Math.sin(tSec * 0.7 + i) * 24) % W) + W) % W;
+      const py = (by + tSec * (44 + rand() * 25)) % H;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fillStyle = withAlpha('#ffffff', 0.08 + rand() * 0.12);
+      ctx.fill();
+    }
+  } else if (style === 'kinetic-type') {
+    const pulse = 1 + Math.sin(tSec * 5) * 0.04;
+    ctx.strokeStyle = withAlpha(pal.accent, 0.45);
+    ctx.lineWidth = 2.4;
+    const pad = 28 * pulse;
+    ctx.beginPath();
+    ctx.moveTo(pad, pad + 20);
+    ctx.lineTo(pad, pad);
+    ctx.lineTo(pad + 20, pad);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
  * Main Multi-Scene Deterministic Canvas Director Entry Point.
  */
 export function renderMultiSceneProduction(params: MultiSceneRenderParams): void {
@@ -1141,14 +1329,19 @@ export function renderMultiSceneProduction(params: MultiSceneRenderParams): void
     mode === 'promo'
       ? promoPlan || generateSmartPromoPlan(song, config, lyricsLines)
       : undefined;
+  const activeStyle: PromoThemeStyle =
+    mode === 'promo'
+      ? activePlan?.themeStyle || config.videoStyle || 'darkroom'
+      : config.videoStyle || detectDefaultVideoStyle(song, config);
   const bars =
     injectedBars && injectedBars.length > 0
       ? injectedBars
       : audioEngine.getFrequencyBars(36, tSec, true);
 
-  drawBackdrop(ctx, W, H, tSec, pal, activePlan?.themeStyle || 'darkroom');
+  drawBackdrop(ctx, W, H, tSec, pal, activeStyle);
 
   // Top Masthead Bar
+  const topMastheadY = activeStyle === 'cinema-scope' ? Math.round(H * 0.095) : 66;
   ctx.save();
   ctx.font = '600 17px "SFMono-Regular", Consolas, monospace';
   ctx.fillStyle = withAlpha(pal.muted, 0.85);
@@ -1156,11 +1349,25 @@ export function renderMultiSceneProduction(params: MultiSceneRenderParams): void
   ctx.fillText(
     mode === 'promo' ? 'MUS.HUB / PRODUCT LAUNCH' : 'SONIC ARCHIVE / LYRIC MV',
     56,
-    66
+    topMastheadY
   );
   ctx.textAlign = 'right';
-  ctx.fillText(`${formatSecondsMMSS(tSec)} / ${formatSecondsMMSS(safeDur)}`, W - 56, 66);
+  ctx.fillText(`${formatSecondsMMSS(tSec)} / ${formatSecondsMMSS(safeDur)}`, W - 56, topMastheadY);
   ctx.restore();
+
+  // Gentle camera breathing for CinemaScope / Kinetic Type
+  const camScale =
+    activeStyle === 'cinema-scope'
+      ? 1 + globalP * 0.035
+      : activeStyle === 'kinetic-type'
+        ? 1 + Math.max(0, Math.sin(tSec * 4.2)) * 0.012
+        : 1;
+  ctx.save();
+  if (camScale !== 1) {
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(camScale, camScale);
+    ctx.translate(-W / 2, -H / 2);
+  }
 
   const localOf = (win: SceneWindowSpec) =>
     clamp01((globalP - win.startRatio) / Math.max(0.001, win.endRatio - win.startRatio));
@@ -1294,13 +1501,17 @@ export function renderMultiSceneProduction(params: MultiSceneRenderParams): void
     );
   }
 
-  // Keep subtle bottom progress hairline in live playback preview
+  ctx.restore();
+  drawStyleForegroundOverlay(ctx, W, H, tSec, pal, activeStyle);
+
+  // Keep subtle bottom progress hairline in live playback preview (clear of CinemaScope bar)
+  const progY = activeStyle === 'cinema-scope' ? H - Math.round(H * 0.088) : H - 38;
   if (isPlaying || globalP > 0) {
     ctx.save();
     ctx.fillStyle = withAlpha(pal.text, 0.12);
-    ctx.fillRect(56, H - 38, W - 112, 3);
+    ctx.fillRect(56, progY, W - 112, 3);
     ctx.fillStyle = pal.accent;
-    ctx.fillRect(56, H - 38, (W - 112) * globalP, 3);
+    ctx.fillRect(56, progY, (W - 112) * globalP, 3);
     ctx.restore();
   }
 

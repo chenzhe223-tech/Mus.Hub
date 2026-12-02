@@ -2,7 +2,17 @@ export type PosterMode = 'dynamic' | 'static';
 
 export type ProductionMode = 'poster' | 'lyric-mv' | 'promo';
 
-export type PromoThemeStyle = 'darkroom' | 'warm-film' | 'editorial' | 'neon';
+export type PromoThemeStyle =
+  | 'darkroom'
+  | 'warm-film'
+  | 'editorial'
+  | 'neon'
+  | 'snowfall'
+  | 'fireworks'
+  | 'cinema-scope'
+  | 'kinetic-type'
+  | 'vhs-glitch'
+  | 'aurora';
 
 export type PromoDirectionId = 'smart' | 'single-review' | 'story-emotion' | 'brand-feature';
 
@@ -104,6 +114,7 @@ export interface Song {
 export interface PosterConfig {
   mode: PosterMode;
   productionMode?: ProductionMode;
+  videoStyle?: PromoThemeStyle;
   template: TemplateId;
   ratio: RatioId;
   paletteKey: PaletteKey;

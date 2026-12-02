@@ -22,7 +22,30 @@ const TEMPLATE_LABELS: Record<TemplateId, string> = {
   'xmas-frost': '冰晶极光 CD',
 };
 
-export type SongMoodId = 'late-night' | 'retro-city' | 'indie-folk' | 'upbeat-pop';
+export const VIDEO_ANIMATION_STYLES: Array<{
+  id: PromoThemeStyle;
+  label: string;
+  desc: string;
+}> = [
+  { id: 'darkroom', label: '夜色黑胶', desc: '暗房聚光灯' },
+  { id: 'warm-film', label: '暖调胶片', desc: '8mm 复古漏光' },
+  { id: 'editorial', label: '杂志网格', desc: '瑞士排版画报' },
+  { id: 'neon', label: '脉冲霓虹', desc: '声波共振圆环' },
+  { id: 'snowfall', label: '圣诞初雪', desc: '多层漫天飘雪' },
+  { id: 'fireworks', label: '跨年烟花', desc: '流金烟花粒子' },
+  { id: 'cinema-scope', label: '电影宽银幕', desc: '2.35:1 缓推镜头' },
+  { id: 'kinetic-type', label: '动能大字', desc: '高张力节奏切入' },
+  { id: 'vhs-glitch', label: '千禧录像带', desc: '扫描线 · RGB微抖' },
+  { id: 'aurora', label: '极光星尘', desc: '流动光带星座' },
+];
+
+export type SongMoodId =
+  | 'holiday-xmas'
+  | 'holiday-newyear'
+  | 'late-night'
+  | 'retro-city'
+  | 'indie-folk'
+  | 'upbeat-pop';
 
 export interface SongMoodProfile {
   id: SongMoodId;
@@ -42,6 +65,15 @@ function detectSongMood(song: Song, config: PosterConfig): SongMoodId {
   const hay = `${song.title} ${song.artist} ${song.album} ${song.lyric} ${config.lyric}`.toLowerCase();
   const bpm = song.bpm || 0;
 
+  if (
+    config.template.startsWith('xmas-') ||
+    /christmas|xmas|圣诞|平安夜|snowman|mistletoe|jingle|santa|feliz navidad|クリスマスイブ|first snow|初雪|첫 눈/.test(hay)
+  ) {
+    return 'holiday-xmas';
+  }
+  if (/新年|春节|贺岁|恭喜发财|财神|好运来|跨年|迎春花|new year|auld lang syne|firework|이루리/.test(hay)) {
+    return 'holiday-newyear';
+  }
   if (/city pop|198|199|复古|磁带|卡带|落日|海岸|霓虹|阳台|微醺|cd|disco|synth/.test(hay) || config.template === 'cassette' || config.template === 'cd') {
     return 'retro-city';
   }
@@ -61,16 +93,64 @@ function detectSongMood(song: Song, config: PosterConfig): SongMoodId {
   return 'indie-folk';
 }
 
+export function detectDefaultVideoStyle(song: Song, config: PosterConfig): PromoThemeStyle {
+  const mood = detectSongMood(song, config);
+  if (mood === 'holiday-xmas') return 'snowfall';
+  if (mood === 'holiday-newyear') return 'fireworks';
+  if (mood === 'retro-city') return 'vhs-glitch';
+  if (mood === 'upbeat-pop') return 'kinetic-type';
+  if (mood === 'late-night') return 'cinema-scope';
+  return 'warm-film';
+}
+
 function buildMoodProfile(mood: SongMoodId, song: Song, config: PosterConfig): SongMoodProfile {
   const tplName = TEMPLATE_LABELS[config.template] || '黑胶画报';
   const bpmText = song.bpm ? `${song.bpm} BPM` : '立体声';
 
   switch (mood) {
+    case 'holiday-xmas':
+      return {
+        id: 'holiday-xmas',
+        label: '圣诞初雪 · 节日特辑',
+        themeStyle: 'snowfall',
+        badge: 'CHRISTMAS EDITION · 圣诞限定',
+        subline: `${song.artist} · 伴着初雪循环这一首圣诞旋律`,
+        slogan: '把今年的冬夜灯火与祝愿，印进会飘雪的唱片里',
+        s2Heading: `用「${tplName}」定格你的圣诞记忆`,
+        s3Heading: '为什么圣诞季都在听这首歌',
+        highlights: [
+          { title: '圣诞初雪飘落视觉', sub: `《${song.title}》专属冬夜光影与飘雪动效`, tag: 'XMAS' },
+          { title: '高传唱度节拍律动', sub: `${bpmText} 铃铛与和弦随音轨逐帧同步`, tag: 'HI-FI' },
+          { title: '一键发送圣诞贺卡', sub: '支持保存高清圣诞海报或 9:16 有声短视频', tag: 'GIFT' },
+        ],
+        s4Subline: `${song.artist} · 扫码点亮这封有声圣诞贺卡`,
+        s4Cta: 'MERRY XMAS · 扫码听歌',
+      };
+
+    case 'holiday-newyear':
+      return {
+        id: 'holiday-newyear',
+        label: '跨年烟花 · 岁末迎新',
+        themeStyle: 'fireworks',
+        badge: 'HAPPY NEW YEAR · 跨年盛典',
+        subline: `${song.artist} · 倒数零点时一定要响起的那首歌`,
+        slogan: '愿每一朵烟花绽放的瞬间，都配得上全新的开始',
+        s2Heading: `以「${tplName}」开启 2026–2027 新年篇章`,
+        s3Heading: '跨年歌单必不可少的三重仪式感',
+        highlights: [
+          { title: '零点烟花粒子绽放', sub: `伴随《${song.title}》副歌高潮点亮夜空`, tag: '2027' },
+          { title: '喜庆金红高燃氛围', sub: '把祝福词句与实时声波一起留存在画面中', tag: 'WISH' },
+          { title: '拜年微视频直出分享', sub: '含真实原声 MP4 直接发朋友圈/微信群拜年', tag: 'MP4' },
+        ],
+        s4Subline: `${song.artist} · 扫码接收这份新年祝福`,
+        s4Cta: 'HAPPY NEW YEAR · 制作同款',
+      };
+
     case 'late-night':
       return {
         id: 'late-night',
         label: '深夜故事 · 蓝调',
-        themeStyle: 'darkroom',
+        themeStyle: 'cinema-scope',
         badge: '深夜循环 · 独家推荐',
         subline: `${song.artist} · 一开口就落进夜色里的旋律`,
         slogan: '适合戴上耳机，在零点后慢慢重听',

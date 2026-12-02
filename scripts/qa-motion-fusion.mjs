@@ -212,3 +212,28 @@ assert.ok(
   'Strict matcher must match Tatsuro Yamashita Christmas Eve across JP/ZH titles'
 );
 console.log('[QA-Motion] 3 holiday albums, 6 Christmas poster styles & palettes verified.');
+
+// 8. Verify 10 Video Animation Styles across multiSceneRenderer & holiday smart matching
+assert.equal(pp.VIDEO_ANIMATION_STYLES.length, 10, 'Must expose 10 video animation styles');
+for (const stInfo of pp.VIDEO_ANIMATION_STYLES) {
+  if (stInfo.id !== 'darkroom') {
+    assert.ok(multiSrc.includes(`'${stInfo.id}'`), `multiSceneRenderer.ts must implement video style ${stInfo.id}`);
+  }
+}
+const xmasSong = curatedMod.CHRISTMAS_ALBUM_SONGS[0];
+const cnySong = curatedMod.CHINESE_NY_ALBUM_SONGS[0];
+assert.equal(
+  pp.detectDefaultVideoStyle(xmasSong, baseCfg),
+  'snowfall',
+  'Christmas songs must default to snowfall video animation style'
+);
+assert.equal(
+  pp.detectDefaultVideoStyle(cnySong, baseCfg),
+  'fireworks',
+  'Chinese New Year songs must default to fireworks video animation style'
+);
+assert.ok(
+  multiSrc.includes('drawStyleForegroundOverlay'),
+  'multiSceneRenderer.ts must render foreground camera/atmosphere overlay across lyric-mv & promo modes'
+);
+console.log('[QA-Motion] 10 video animation styles & holiday motion matching verified.');
