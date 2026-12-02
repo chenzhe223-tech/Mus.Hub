@@ -105,6 +105,24 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
     lastRafMsRef.current = performance.now();
   }, [productionMode]);
 
+  // Immediately preview Scene 1 hero from 0.35s when switching video animation style (unless user explicitly scrubbed)
+  const currentStyleKey =
+    productionMode === 'promo'
+      ? promoPlan?.themeStyle || config.videoStyle || ''
+      : config.videoStyle || '';
+  const prevStyleKeyRef = useRef<string>(currentStyleKey);
+  useEffect(() => {
+    if (prevStyleKeyRef.current !== currentStyleKey) {
+      prevStyleKeyRef.current = currentStyleKey;
+      if (productionMode !== 'poster' && !isRecording && scrubTimeSec === null) {
+        virtualTimeRef.current = 0.35;
+        lastRafMsRef.current = performance.now();
+        drawFrame(performance.now());
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStyleKey]);
+
   const drawFrame = (nowMs: number) => {
     const canvas = resolvedRef.current;
     if (!canvas) return;

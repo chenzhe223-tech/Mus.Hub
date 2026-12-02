@@ -128,6 +128,28 @@ try {
   const mvShot = await page.locator('canvas').first().screenshot({ type: 'png' });
   assert.ok(mvShot.length > 8000, 'Lyric MV canvas must render non-blank frame');
 
+  // 2b. Switch across video animation styles & verify distinct rendered canvas screenshots
+  const styleShots = new Set();
+  for (const styleName of ['电影宽银幕', '杂志网格', '圣诞初雪', '跨年烟花', '千禧录像带']) {
+    const btn = page.getByRole('button', { name: styleName, exact: true }).first();
+    await btn.click();
+    await page.waitForTimeout(140);
+    await page.evaluate(() => {
+      const el = document.querySelector('input[aria-label="多镜头时间轴进度"]');
+      const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      nativeSetter.call(el, '1.2');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForTimeout(100);
+    const shot = await page.locator('canvas').first().screenshot({ type: 'png' });
+    styleShots.add(shot.toString('base64'));
+  }
+  assert.equal(
+    styleShots.size,
+    5,
+    `All 5 sampled video animation styles must produce visually distinct canvas frames (got ${styleShots.size})`
+  );
+
   // 3. Switch back to "单卡海报" and confirm TimelineInspectorBar hides cleanly
   await page.getByRole('button', { name: '单卡海报' }).click();
   await page.waitForTimeout(100);

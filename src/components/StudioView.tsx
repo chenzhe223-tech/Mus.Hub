@@ -189,7 +189,9 @@ export const StudioView: React.FC<StudioViewProps> = ({
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordPercent, setRecordPercent] = useState(0);
-  const [recordDurationSec, setRecordDurationSec] = useState<5 | 6 | 10 | 15>(5);
+  const [recordDurationSec, setRecordDurationSec] = useState<5 | 6 | 10 | 15>(() =>
+    config.productionMode === 'promo' ? 6 : config.productionMode === 'lyric-mv' ? 10 : 5
+  );
   const [directorPlaying, setDirectorPlaying] = useState(true);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
   const [scrubTimeSec, setScrubTimeSec] = useState<number | null>(null);
@@ -496,6 +498,8 @@ export const StudioView: React.FC<StudioViewProps> = ({
       : config.videoStyle || detectDefaultVideoStyle(song, config);
 
   const handleSelectVideoStyle = (style: PromoThemeStyle) => {
+    setScrubTimeSec(null);
+    setDirectorPlaying(true);
     onUpdateConfig({ videoStyle: style });
     setPromoPlan((prev) => ({ ...prev, themeStyle: style }));
   };
@@ -713,9 +717,9 @@ export const StudioView: React.FC<StudioViewProps> = ({
             </div>
           </div>
 
-          {/* 10 Video Animation Styles Quick Switcher (for both Lyric MV & Promo Video) */}
+          {/* 10 Video Animation Styles Quick Switcher (for both Lyric MV & Promo Video, wraps cleanly without clipping) */}
           {productionMode !== 'poster' && (
-            <div className="relative z-10 flex items-center gap-1.5 overflow-x-auto pb-2.5 mb-2 no-scrollbar">
+            <div className="relative z-10 flex flex-wrap items-center gap-1.5 pb-3 mb-2">
               <span className="shrink-0 font-tech text-[10px] text-[var(--ink-muted)] mr-1">
                 动画风格:
               </span>
