@@ -580,6 +580,11 @@ const SONG_TITLE_HINTS: Record<string, { trad: string; en: string }> = {
   日不落: { trad: '蔡依林 日不落', en: 'Jolin Tsai 日不落' },
   隐形的翅膀: { trad: '張韶涵 隱形的翅膀', en: 'Angela Zhang' },
   小情歌: { trad: '蘇打綠 小情歌', en: 'Sodagreen 小情歌' },
+  圣诞结: { trad: '陳奕迅 聖誕結', en: 'Eason Chan' },
+  恭喜发财: { trad: '劉德華 恭喜發財', en: 'Andy Lau' },
+  财神到: { trad: '許冠傑 財神到', en: 'Sam Hui' },
+  圣诞夜: { trad: '山下達郎 クリスマス・イブ', en: 'Tatsuro Yamashita Christmas Eve' },
+  平安夜: { trad: '山下達郎 クリスマス・イブ', en: 'Tatsuro Yamashita Christmas Eve' },
 };
 
 const SORTED_ALIAS_KEYS = Object.keys(ARTIST_ALIASES).sort((a, b) => b.length - a.length);
@@ -765,20 +770,39 @@ export function expandMusicQuery(cleaned: string): ExpandedMusicQuery {
 
 function normalizeTitleCore(title: string, artist: string): string {
   const loc = localizeTrackDisplay({ title, artist, album: '' });
-  return toSimplifiedChinese(loc.title)
+  let core = toSimplifiedChinese(loc.title)
     .toLowerCase()
     .replace(/\(.*?\)|（.*?）|\[.*?\]|【.*?】/g, '')
     .replace(/\s*[-—–]\s*(remaster|live|single|radio edit|acoustic|instrumental).*$/i, '')
-    .replace(/[^\w\u4e00-\u9fff]/g, '');
+    .replace(/[^\w\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g, '')
+    .replace(/[\u30fb·・]/g, '');
+
+  const normArt = toSimplifiedChinese(artist || '').toLowerCase();
+  if (
+    (normArt.includes('山下') || normArt.includes('tatsuro')) &&
+    (core === '平安夜' || core === 'クリスマスイブ' || core === 'christmaseve')
+  ) {
+    core = 'christmaseve';
+  } else if (core === '이루리' || core === 'asyouwish') {
+    core = 'asyouwish';
+  } else if (core === '첫눈' || core === 'firstsnow' || core === 'thefirstsnow') {
+    core = 'firstsnow';
+  }
+  return core;
 }
 
 function normalizeArtistCore(artist: string): string {
   const zh = resolveChineseArtistName(artist);
   const base = zh || artist;
-  return toSimplifiedChinese(base)
+  const norm = toSimplifiedChinese(base)
     .toLowerCase()
     .replace(/\(.*?\)|（.*?）|\[.*?\]/g, '')
-    .replace(/[^\w\u4e00-\u9fff]/g, '');
+    .replace(/[^\w\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g, '')
+    .replace(/[\u30fb·・]/g, '');
+  if (norm === '山下达郎' || norm === 'tatsuroyamashita') return 'tatsuroyamashita';
+  if (norm === '坂本龙一' || norm === 'ryuichisakamoto') return 'ryuichisakamoto';
+  if (norm === '中岛美雪' || norm === 'miyuknakajima' || norm === 'miyukina') return 'miyukina';
+  return norm;
 }
 
 /**

@@ -41,11 +41,13 @@ import type {
   TemplateId,
 } from '../types';
 import {
+  CHRISTMAS_TEMPLATES,
+  CLASSIC_TEMPLATES,
   CURATED_SONGS,
   FONT_STYLES,
   INSPIRATION_QUOTES,
+  isChristmasTemplate,
   RATIOS,
-  TEMPLATES,
 } from '../data/curated';
 import { PosterCanvas } from './PosterCanvas';
 import { TimelineInspectorBar } from './TimelineInspectorBar';
@@ -95,6 +97,11 @@ interface StudioViewProps {
 
 const PALETTE_SWATCHES: Array<{ key: PaletteKey; label: string; bg: string }> = [
   { key: 'auto', label: '封面原色', bg: 'conic-gradient(from 45deg, #d96236, #f5b969, #7a94b8, #8eb69b, #d96236)' },
+  { key: 'xmas-crimson', label: '圣诞红金', bg: 'linear-gradient(135deg, #2b090d 32%, #7d1822 68%, #e5b968)' },
+  { key: 'xmas-pine', label: '北欧冷杉绿', bg: 'linear-gradient(135deg, #0b1f18 35%, #23533a 70%, #d9433b)' },
+  { key: 'xmas-snow', label: '初雪奶油红', bg: 'linear-gradient(135deg, #f9f4eb 55%, #b8252b)' },
+  { key: 'xmas-frost', label: '极地冰晶蓝', bg: 'linear-gradient(135deg, #0d192b 40%, #244a72 72%, #bfe6ff)' },
+  { key: 'xmas-ginger', label: '壁炉姜饼金', bg: 'linear-gradient(135deg, #23120b 35%, #6e351a 72%, #f2b05e)' },
   { key: 'sunshine', label: '暖阳蜜桃', bg: 'linear-gradient(135deg, #fff6e6 38%, #f29954 78%, #d95d32)' },
   { key: 'sky', label: '晴空柑橘', bg: 'linear-gradient(135deg, #eaf5fb 45%, #8ec7e6 78%, #e06d3b)' },
   { key: 'cream', label: '奶油纸感', bg: 'linear-gradient(135deg, #f4ede1 55%, #7d2025)' },
@@ -105,7 +112,19 @@ const PALETTE_SWATCHES: Array<{ key: PaletteKey; label: string; bg: string }> = 
   { key: 'emerald', label: '雪松森林', bg: 'linear-gradient(135deg, #101915 45%, #8eb69b)' },
 ];
 
+const DEFAULT_XMAS_PALETTE_BY_TPL: Record<string, PaletteKey> = {
+  'xmas-royal': 'xmas-crimson',
+  'xmas-nordic': 'xmas-pine',
+  'xmas-fireplace': 'xmas-ginger',
+  'xmas-snowglobe': 'xmas-snow',
+  'xmas-gazette': 'xmas-snow',
+  'xmas-frost': 'xmas-frost',
+};
+
 const DISCOVER_CHANNELS: Array<{ id: DiscoverCategoryId; label: string }> = [
+  { id: 'xmas_global', label: '圣诞特辑15首' },
+  { id: 'ny_chinese', label: '华人贺岁' },
+  { id: 'ny_intl', label: '跨年·韩日欧美' },
   { id: 'hot_cn', label: '华语热歌' },
   { id: 'pop_west', label: '欧美流行' },
   { id: 'hot_global', label: '全球热榜' },
@@ -277,6 +296,18 @@ export const StudioView: React.FC<StudioViewProps> = ({
 
       if (channelId === 'curated') {
         setSearchStatus(`馆藏黑胶 · 共 ${tracks.length} 首（内置高清免跨域）`);
+      } else if (
+        channelId === 'xmas_global' ||
+        channelId === 'ny_chinese' ||
+        channelId === 'ny_intl'
+      ) {
+        const playableCount = tracks.filter((t) => Boolean(t.previewUrl)).length;
+        setSearchStatus(
+          `${label} · 共 ${tracks.length} 首（已就绪 ${playableCount} 首原曲试听）`
+        );
+        if (channelId === 'xmas_global' && !isChristmasTemplate(config.template)) {
+          showToast('已加载 15 首圣诞专辑，可在「视觉版式」切换圣诞特辑海报');
+        }
       } else if (tracks.some((t) => t.source && t.source !== 'curated')) {
         setSearchStatus(`${label} · 共 ${tracks.length} 首（支持原曲试听）`);
       } else {
@@ -892,21 +923,63 @@ export const StudioView: React.FC<StudioViewProps> = ({
               </div>
             </div>
 
-            {/* 6 Numbered Editorial Templates */}
+            {/* Classic (01-06) vs Christmas Special (X1-X6) Templates */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-[var(--ink-secondary)]">视觉版式</span>
-                <span className="font-tech text-[10px] text-[var(--ink-muted)]">01 — 06</span>
+                <div className="inline-flex p-0.5 rounded-lg hi-fi-inset">
+                  <button
+                    type="button"
+                    disabled={isRecording}
+                    onClick={() => {
+                      if (isChristmasTemplate(config.template)) {
+                        onUpdateConfig({ template: 'vinyl' });
+                      }
+                    }}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-medium transition ${
+                      !isChristmasTemplate(config.template)
+                        ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]'
+                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                    }`}
+                  >
+                    经典馆藏 01–06
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isRecording}
+                    onClick={() => {
+                      if (!isChristmasTemplate(config.template)) {
+                        const nextPalette = config.paletteKey.startsWith('xmas-')
+                          ? config.paletteKey
+                          : 'xmas-crimson';
+                        onUpdateConfig({ template: 'xmas-royal', paletteKey: nextPalette });
+                      }
+                    }}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-medium transition ${
+                      isChristmasTemplate(config.template)
+                        ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-ink)]'
+                        : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                    }`}
+                  >
+                    圣诞特辑 X1–X6
+                  </button>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                {TEMPLATES.map((tpl) => {
+                {(isChristmasTemplate(config.template) ? CHRISTMAS_TEMPLATES : CLASSIC_TEMPLATES).map((tpl) => {
                   const active = config.template === tpl.id;
                   return (
                     <button
                       key={tpl.id}
                       type="button"
                       disabled={isRecording}
-                      onClick={() => onUpdateConfig({ template: tpl.id as TemplateId })}
+                      onClick={() => {
+                        const patch: Partial<PosterConfig> = { template: tpl.id as TemplateId };
+                        if (isChristmasTemplate(tpl.id) && !config.paletteKey.startsWith('xmas-')) {
+                          patch.paletteKey = DEFAULT_XMAS_PALETTE_BY_TPL[tpl.id] || 'xmas-crimson';
+                        }
+                        onUpdateConfig(patch);
+                      }}
                       className={`flex flex-col gap-1 p-3 rounded-xl border text-left transition ${
                         active
                           ? 'bg-[var(--bg-elevated)] border-[var(--accent-border)] text-[var(--ink-primary)]'

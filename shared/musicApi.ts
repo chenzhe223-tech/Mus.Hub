@@ -137,7 +137,7 @@ export function buildProxyPath(targetUrl: string): string {
  */
 async function searchAppleMusicOfficial(
   term: string,
-  storefront: 'tw' | 'hk' | 'sg' | 'us' | 'cn',
+  storefront: 'tw' | 'hk' | 'sg' | 'us' | 'cn' | 'jp' | 'kr',
   token: string,
   limit = 20,
   offset = 0
@@ -201,14 +201,21 @@ async function searchAppleMusicOfficial(
 
 async function searchItunes(
   term: string,
-  country: 'CN' | 'TW' | 'HK' | 'SG' | 'US',
+  country: 'CN' | 'TW' | 'HK' | 'SG' | 'US' | 'JP' | 'KR',
   limit: number,
   offset = 0,
   attribute?: 'songTerm'
 ): Promise<UnifiedTrack[]> {
   if (!term.trim()) return [];
   // Always request zh_cn for Greater China & SG storefronts so Mandopop/Cantopop titles return in Chinese!
-  const lang = country === 'US' ? 'en_us' : 'zh_cn';
+  const lang =
+    country === 'US'
+      ? 'en_us'
+      : country === 'JP'
+        ? 'ja_jp'
+        : country === 'KR'
+          ? 'ko_kr'
+          : 'zh_cn';
   const attrParam = attribute ? `&attribute=${attribute}` : '';
   const url = `https://itunes.apple.com/search?term=${encodeURIComponent(
     term
@@ -618,6 +625,9 @@ export async function searchUnifiedTracks(
     tasks.push(searchItunes(expanded.traditional, 'TW', 18, offset));
     tasks.push(searchItunes(expanded.traditional, 'HK', 14, offset));
     tasks.push(searchItunes(expanded.primary, 'CN', 14, offset));
+    if (/[\u3040-\u30ff]/.test(cleaned) || /山下|坂本|中岛|中島|久石/.test(cleaned)) {
+      tasks.push(searchItunes(cleaned, 'JP', 12, offset));
+    }
     if (expanded.songHintTrad) {
       tasks.push(searchDeezer(expanded.songHintTrad, 14, offset));
     }
@@ -629,6 +639,12 @@ export async function searchUnifiedTracks(
     tasks.push(searchQQMusic(expanded.primary, 10, Math.floor(offset / 10) + 1));
   } else {
     tasks.push(searchItunes(expanded.englishAlias || expanded.primary, 'US', 24, offset));
+    if (/[\u3040-\u30ff]/.test(cleaned)) {
+      tasks.push(searchItunes(cleaned, 'JP', 14, offset));
+    }
+    if (/[\uac00-\ud7af]/.test(cleaned)) {
+      tasks.push(searchItunes(cleaned, 'KR', 14, offset));
+    }
     if (expanded.englishAlias) {
       tasks.push(searchDeezer(expanded.englishAlias, 20, offset));
     }
@@ -729,8 +745,37 @@ async function fetchDeezerGlobalChart(limit = 28): Promise<UnifiedTrack[]> {
 
 const DISCOVER_SEEDS: Record<
   string,
-  Array<{ q: string; dz?: string; country: 'CN' | 'TW' | 'HK' | 'SG' | 'US' }>
+  Array<{ q: string; dz?: string; country: 'CN' | 'TW' | 'HK' | 'SG' | 'US' | 'JP' | 'KR' }>
 > = {
+  xmas_global: [
+    { q: 'All I Want for Christmas Is You Mariah Carey', dz: 'All I Want for Christmas Is You Mariah Carey', country: 'US' },
+    { q: 'Last Christmas Wham!', dz: 'Last Christmas Wham', country: 'US' },
+    { q: 'Christmas List Anson Seabra', dz: 'Christmas List Anson Seabra', country: 'US' },
+    { q: '山下達郎 クリスマス イブ', dz: 'Tatsuro Yamashita Christmas Eve', country: 'JP' },
+    { q: 'Snowman Sia', dz: 'Snowman Sia', country: 'US' },
+    { q: 'Santa Tell Me Ariana Grande', dz: 'Santa Tell Me Ariana Grande', country: 'US' },
+    { q: 'Mistletoe Justin Bieber', dz: 'Mistletoe Justin Bieber', country: 'US' },
+    { q: 'Underneath the Tree Kelly Clarkson', dz: 'Underneath the Tree Kelly Clarkson', country: 'US' },
+    { q: '陳奕迅 聖誕結', dz: 'Eason Chan Lonely Christmas', country: 'HK' },
+  ],
+  ny_chinese: [
+    { q: '劉德華 恭喜發財', dz: 'Andy Lau Gong Xi Fa Cai', country: 'HK' },
+    { q: '許冠傑 財神到', dz: 'Sam Hui', country: 'HK' },
+    { q: '中國娃娃 發財發福中國年', country: 'TW' },
+    { q: '卓依婷 恭喜恭喜', country: 'TW' },
+    { q: '小虎隊 新年快樂', country: 'TW' },
+    { q: 'Twins 迎春花', country: 'HK' },
+  ],
+  ny_intl: [
+    { q: 'Happy New Year ABBA', dz: 'Happy New Year ABBA', country: 'US' },
+    { q: "New Year's Day Taylor Swift", dz: "New Year's Day Taylor Swift", country: 'US' },
+    { q: 'EXO 첫 눈', dz: 'EXO First Snow', country: 'KR' },
+    { q: 'WJSN 이루리', dz: 'WJSN As You Wish', country: 'KR' },
+    { q: 'TWICE Merry Happy', dz: 'TWICE Merry Happy', country: 'KR' },
+    { q: 'back number クリスマスソング', dz: 'back number Christmas Song', country: 'JP' },
+    { q: 'YOASOBI 夜に駆ける', dz: 'YOASOBI', country: 'JP' },
+    { q: 'Merry Christmas Mr. Lawrence Ryuichi Sakamoto', dz: 'Merry Christmas Mr. Lawrence', country: 'JP' },
+  ],
   hot_cn: [
     { q: '孫燕姿', dz: 'Stefanie Sun', country: 'SG' },
     { q: '周杰倫', dz: 'Jay Chou', country: 'TW' },
@@ -803,7 +848,7 @@ async function handleDiscover(url: URL, env?: MusicApiEnv): Promise<Response> {
         appleToken
           ? searchAppleMusicOfficial(
               s.q,
-              s.country.toLowerCase() as 'cn' | 'tw' | 'hk' | 'sg' | 'us',
+              s.country.toLowerCase() as 'cn' | 'tw' | 'hk' | 'sg' | 'us' | 'jp' | 'kr',
               appleToken,
               5
             )
@@ -959,16 +1004,22 @@ async function resolveFreshPreviewUrl(
     const expanded = expandMusicQuery(`${artist} ${cleanTitle}`.trim());
     const titleExpanded = expandMusicQuery(cleanTitle);
 
+    const combinedHint = `${title} ${artist}`;
+    const needsJp = /[\u3040-\u30ff]/.test(combinedHint) || /山下|坂本|中島|中岛|back number|yoasobi/i.test(combinedHint);
+    const needsKr = /[\uac00-\ud7af]/.test(combinedHint) || /exo|wjsn|twice|taeyeon|宇宙少女|泰妍/i.test(combinedHint);
+
     // Use `attribute=songTerm` on iTunes so searching "逆光" matches TRACK title "逆光", NOT other tracks in album《逆光》!
-    const [itTw, itHk, itCn, dzFresh, dzByTitle] = await Promise.all([
+    const [itTw, itHk, itCn, itJp, itKr, dzFresh, dzByTitle] = await Promise.all([
       searchItunes(titleExpanded.traditional, expanded.isCjk ? 'TW' : 'US', 15, 0, 'songTerm'),
       expanded.isCjk ? searchItunes(titleExpanded.traditional, 'HK', 15, 0, 'songTerm') : Promise.resolve([]),
       expanded.isCjk ? searchItunes(titleExpanded.primary, 'CN', 15, 0, 'songTerm') : Promise.resolve([]),
+      needsJp ? searchItunes(`${artist} ${cleanTitle}`.trim(), 'JP', 12, 0) : Promise.resolve([]),
+      needsKr ? searchItunes(`${artist} ${cleanTitle}`.trim(), 'KR', 12, 0) : Promise.resolve([]),
       searchDeezer(expanded.englishAlias || expanded.traditional, 15),
       expanded.isCjk ? searchDeezer(`${artist} ${cleanTitle}`.trim(), 12) : Promise.resolve([]),
     ]);
 
-    const allCandidates = [...itTw, ...itHk, ...itCn, ...dzFresh, ...dzByTitle];
+    const allCandidates = [...itJp, ...itKr, ...itTw, ...itHk, ...itCn, ...dzFresh, ...dzByTitle];
     const strictHit = allCandidates.find(
       (t) => Boolean(t.rawPreviewUrl) && isStrictTrackMatch({ title: t.title, artist: t.artist }, target)
     );

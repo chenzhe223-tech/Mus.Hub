@@ -1,5 +1,11 @@
 import type { Song } from '../types';
-import { CURATED_SONGS } from '../data/curated';
+import {
+  CHINESE_NY_ALBUM_SONGS,
+  CHRISTMAS_ALBUM_SONGS,
+  CURATED_SONGS,
+  INTL_NY_ALBUM_SONGS,
+  type HolidaySeedSong,
+} from '../data/curated';
 import {
   buildExternalMusicLinks,
   canonicalTrackKey,
@@ -12,6 +18,9 @@ import {
 } from '../../shared/musicAliases';
 
 export type DiscoverCategoryId =
+  | 'xmas_global'
+  | 'ny_chinese'
+  | 'ny_intl'
   | 'hot_cn'
   | 'pop_west'
   | 'hot_global'
@@ -152,7 +161,7 @@ function mapApiTrackToSong(r: ApiTrackItem): Song {
  */
 function fetchItunesJsonp(
   term: string,
-  country: 'TW' | 'HK' | 'SG' | 'CN' | 'US',
+  country: 'TW' | 'HK' | 'SG' | 'CN' | 'US' | 'JP' | 'KR',
   limit = 22,
   offset = 0,
   attribute?: 'songTerm'
@@ -165,7 +174,14 @@ function fetchItunesJsonp(
     const cbName = `__sonicItunesCb_${Date.now()}_${++jsonpSeq}`;
     const win = window as unknown as Record<string, unknown>;
     // Request zh_cn for TW/HK/SG/CN so Apple returns Chinese track & album titles instead of English!
-    const lang = country === 'US' ? 'en_us' : 'zh_cn';
+    const lang =
+      country === 'US'
+        ? 'en_us'
+        : country === 'JP'
+          ? 'ja_jp'
+          : country === 'KR'
+            ? 'ko_kr'
+            : 'zh_cn';
     const script = document.createElement('script');
     let settled = false;
 
@@ -330,7 +346,7 @@ function mergeSongs(lists: Song[][], queryTerms: string[] = []): Song[] {
 }
 
 const CLIENT_DISCOVER_SEEDS: Record<
-  Exclude<DiscoverCategoryId, 'curated'>,
+  Exclude<DiscoverCategoryId, 'curated' | 'xmas_global' | 'ny_chinese' | 'ny_intl'>,
   Array<{ q: string; country: 'TW' | 'HK' | 'SG' | 'CN' | 'US' }>
 > = {
   hot_cn: [
@@ -386,6 +402,63 @@ const CLIENT_DISCOVER_SEEDS: Record<
   ],
 };
 
+async function hydrateHolidayAlbum(
+  category: 'xmas_global' | 'ny_chinese' | 'ny_intl',
+  seeds: HolidaySeedSong[]
+): Promise<Song[]> {
+  let edgeSongs: Song[] = [];
+  try {
+    const res = await fetch(`/api/discover?category=${encodeURIComponent(category)}`);
+    if (res.ok) {
+      const json = (await res.json()) as { results?: ApiTrackItem[] };
+      edgeSongs = (json.results || []).map(mapApiTrackToSong);
+    }
+  } catch {
+    // Edge rate-limited or offline; continue with client iTunes JSONP hydration
+  }
+
+  // Hydrate covers & live 30s Apple previews from user's own IP in parallel
+  const jsonpBatches = await Promise.all(
+    seeds.map((seed) =>
+      fetchItunesJsonp(
+        seed.searchQuery || `${seed.title} ${seed.artist}`,
+        seed.searchCountry || 'US',
+        5,
+        0
+      )
+    )
+  );
+  const candidatePool = [...edgeSongs, ...jsonpBatches.flat()];
+
+  const hydrated = seeds.map((seed, idx) => {
+    const perSeedHits = jsonpBatches[idx] || [];
+    const match =
+      perSeedHits.find(
+        (c) =>
+          Boolean(c.previewUrl) &&
+          isStrictTrackMatch({ title: c.title, artist: c.artist }, { title: seed.title, artist: seed.artist })
+      ) ||
+      candidatePool.find(
+        (c) =>
+          Boolean(c.previewUrl) &&
+          isStrictTrackMatch({ title: c.title, artist: c.artist }, { title: seed.title, artist: seed.artist })
+      ) ||
+      perSeedHits.find((c) => Boolean(c.previewUrl)) ||
+      null;
+
+    return {
+      ...seed,
+      cover: match?.cover || seed.cover,
+      previewUrl: match?.previewUrl || seed.previewUrl || null,
+      externalUrl: match?.externalUrl || seed.externalUrl,
+      externalLinks: match?.externalLinks || ensureExternalLinks(seed),
+    } as Song;
+  });
+
+  discoverCache.set(category, hydrated);
+  return hydrated;
+}
+
 export async function discoverMusicCategory(category: DiscoverCategoryId): Promise<Song[]> {
   if (category === 'curated') {
     return CURATED_SONGS.map((s) => ({
@@ -397,6 +470,16 @@ export async function discoverMusicCategory(category: DiscoverCategoryId): Promi
 
   const cached = discoverCache.get(category);
   if (cached && cached.length > 0) return cached;
+
+  if (category === 'xmas_global') {
+    return hydrateHolidayAlbum('xmas_global', CHRISTMAS_ALBUM_SONGS);
+  }
+  if (category === 'ny_chinese') {
+    return hydrateHolidayAlbum('ny_chinese', CHINESE_NY_ALBUM_SONGS);
+  }
+  if (category === 'ny_intl') {
+    return hydrateHolidayAlbum('ny_intl', INTL_NY_ALBUM_SONGS);
+  }
 
   let edgeSongs: Song[] = [];
   try {
@@ -565,6 +648,9 @@ export async function resolvePreviewUrlViaJsonp(
   const cleanTitle = title.replace(/\(.*?\)|（.*?）|\[.*?\]|【.*?】/g, '').trim() || title.trim();
   const titleExpanded = expandMusicQuery(cleanTitle);
   const fullExpanded = expandMusicQuery(`${artist} ${cleanTitle}`.trim());
+  const combinedHint = `${title} ${artist}`;
+  const needsJp = /[\u3040-\u30ff]/.test(combinedHint) || /山下|坂本|中島|中岛|back number|yoasobi/i.test(combinedHint);
+  const needsKr = /[\uac00-\ud7af]/.test(combinedHint) || /exo|wjsn|twice|taeyeon|宇宙少女|泰妍/i.test(combinedHint);
   const target = { title, artist };
 
   const batches = await Promise.all([
@@ -574,6 +660,19 @@ export async function resolvePreviewUrlViaJsonp(
       : Promise.resolve([]),
     fullExpanded.isCjk
       ? fetchItunesJsonp(titleExpanded.primary, 'CN', 12, 0, 'songTerm')
+      : Promise.resolve([]),
+    needsJp
+      ? fetchItunesJsonp(
+          /山下|tatsuro/i.test(combinedHint) && /平安夜|christmas/i.test(combinedHint)
+            ? '山下達郎 クリスマス イブ'
+            : `${artist} ${cleanTitle}`.trim(),
+          'JP',
+          12,
+          0
+        )
+      : Promise.resolve([]),
+    needsKr
+      ? fetchItunesJsonp(`${artist} ${cleanTitle}`.trim(), 'KR', 12, 0)
       : Promise.resolve([]),
     fetchItunesJsonp(fullExpanded.traditional, fullExpanded.isCjk ? 'TW' : 'US', 12, 0),
   ]);

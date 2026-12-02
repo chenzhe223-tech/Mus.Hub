@@ -163,7 +163,7 @@ console.log(`[QA-Motion] Compliance & zero-external-model audit passed (${allSrc
 
 // 6. Verify mobile search preview rescue & mobile audio recording / export protections
 const workerSrc = fs.readFileSync(path.join(ROOT, 'worker/index.ts'), 'utf8');
-assert.ok(workerSrc.includes("EDGE_CACHE_VERSION = 'v6'"), 'worker EDGE_CACHE_VERSION must be bumped to v6');
+assert.ok(workerSrc.includes("EDGE_CACHE_VERSION = 'v7'"), 'worker EDGE_CACHE_VERSION must be bumped to v7');
 
 const musicApiSrc = fs.readFileSync(path.join(ROOT, 'shared/musicApi.ts'), 'utf8');
 assert.ok(musicApiSrc.includes('audio/x-m4p'), 'musicApi must normalize audio/x-m4p to audio/mp4 for mobile playback');
@@ -182,3 +182,33 @@ assert.ok(exporterSrc.includes('isAppleWebKit'), 'exporter must distinguish Appl
 assert.ok(exporterSrc.includes('audioEngine.unlockFromUserGesture()'), 'exporter must unlock WebAudio before MediaRecorder audio capture');
 assert.ok(exporterSrc.includes('if (!audioBuffer)') && exporterSrc.includes('if (!audioConfig)'), 'exporter WebCodecs must never silently drop audio when AudioBuffer/AudioEncoder is unavailable');
 console.log('[QA-Motion] Mobile preview rescue & video audio export regression checks passed.');
+
+// 7. Verify Holiday 3 Albums (15 Xmas + CNY + Intl NY) & 6 Christmas Poster Styles + Palettes
+const curatedMod = await import('../src/data/curated.ts');
+const aliasesMod = await import('../shared/musicAliases.ts');
+assert.equal(curatedMod.CHRISTMAS_ALBUM_SONGS.length, 15, 'Christmas album must contain exactly 15 songs');
+assert.ok(
+  curatedMod.CHRISTMAS_ALBUM_SONGS.some((s) => s.title === 'Christmas List' && s.artist.includes('Anson Seabra')),
+  'Christmas album must include Anson Seabra Christmas List'
+);
+assert.ok(
+  curatedMod.CHRISTMAS_ALBUM_SONGS.some((s) => s.artist.includes('山下達郎') && s.title.includes('平安夜')),
+  'Christmas album must include 山下達郎 平安夜 (Christmas Eve)'
+);
+assert.ok(curatedMod.CHINESE_NY_ALBUM_SONGS.length >= 10, 'Chinese New Year album must contain at least 10 songs');
+assert.ok(curatedMod.INTL_NY_ALBUM_SONGS.length >= 10, 'International New Year album must cover KR/JP/Western');
+assert.equal(curatedMod.CHRISTMAS_TEMPLATES.length, 6, 'Must expose exactly 6 Christmas exclusive poster templates');
+for (const pk of ['xmas-crimson', 'xmas-pine', 'xmas-snow', 'xmas-frost', 'xmas-ginger']) {
+  assert.ok(curatedMod.PRESET_PALETTES[pk], `Missing Christmas palette preset: ${pk}`);
+}
+for (const tplId of ['xmas-royal', 'xmas-nordic', 'xmas-fireplace', 'xmas-snowglobe', 'xmas-gazette', 'xmas-frost']) {
+  assert.ok(rendererSrc.includes(tplId), `posterRenderer.ts must implement Christmas template ${tplId}`);
+}
+assert.ok(
+  aliasesMod.isStrictTrackMatch(
+    { title: 'クリスマス・イブ', artist: '山下達郎' },
+    { title: '平安夜 (Christmas Eve / クリスマス・イブ)', artist: '山下達郎' }
+  ),
+  'Strict matcher must match Tatsuro Yamashita Christmas Eve across JP/ZH titles'
+);
+console.log('[QA-Motion] 3 holiday albums, 6 Christmas poster styles & palettes verified.');

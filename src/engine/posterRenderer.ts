@@ -1,5 +1,5 @@
-import type { Palette, PosterConfig, Song } from '../types';
-import { FONT_STYLES, RATIOS } from '../data/curated';
+import type { Palette, PosterConfig, Song, TemplateId } from '../types';
+import { FONT_STYLES, RATIOS, isChristmasTemplate } from '../data/curated';
 import { withAlpha } from '../utils/color';
 import { drawScannableQr } from '../utils/qr';
 import { audioEngine } from '../utils/audioEngine';
@@ -366,6 +366,10 @@ export function renderPoster(params: RenderPosterParams): void {
 
   // Step 1: Backdrop
   drawAmbientBackdrop(ctx, W, H, t, pal, dynamic);
+  const isXmas = isChristmasTemplate(config.template);
+  if (isXmas) {
+    drawChristmasBackdropOverlay(ctx, W, H, t, dynamic, pal, config.template);
+  }
 
   // Special full-bleed layout for Magazine template
   if (config.template === 'magazine') {
@@ -393,11 +397,19 @@ export function renderPoster(params: RenderPosterParams): void {
   const topY = isCompact ? 56 : 68;
   ctx.save();
   ctx.font = `600 ${isCompact ? 15 : 17}px "SFMono-Regular", Consolas, monospace`;
-  ctx.fillStyle = withAlpha(pal.muted, 0.82);
+  ctx.fillStyle = withAlpha(isXmas ? pal.accent : pal.muted, isXmas ? 0.92 : 0.82);
   ctx.textAlign = 'left';
-  ctx.fillText('SONIC ARCHIVE  /  SIDE A · 33⅓ RPM', padX, topY);
+  ctx.fillText(
+    isXmas ? 'CHRISTMAS SPECIAL  /  DEC 25 EDITION' : 'SONIC ARCHIVE  /  SIDE A · 33⅓ RPM',
+    padX,
+    topY
+  );
   ctx.textAlign = 'right';
-  ctx.fillText(dynamic ? '● REC LIVE' : 'STEREO PRINT', W - padX, topY);
+  ctx.fillText(
+    isXmas ? (dynamic ? '❄ HOLIDAY LIVE' : '★ XMAS PRESSING') : dynamic ? '● REC LIVE' : 'STEREO PRINT',
+    W - padX,
+    topY
+  );
 
   // Subtle hairline rule under masthead
   ctx.strokeStyle = pal.light ? 'rgba(28, 22, 18, 0.12)' : 'rgba(242, 237, 228, 0.11)';
@@ -472,6 +484,18 @@ export function renderPoster(params: RenderPosterParams): void {
     drawCassetteHero(ctx, W, innerW, heroTopY, heroMaxH, t, dynamic, isPlaying, pal, coverImage, song);
   } else if (config.template === 'cd') {
     drawCdJewelHero(ctx, W, innerW, heroTopY, heroMaxH, t, dynamic, isPlaying, pal, coverImage, song);
+  } else if (config.template === 'xmas-royal') {
+    drawXmasRoyalHero(ctx, W, padX, innerW, heroTopY, heroMaxH, t, dynamic, isPlaying, pal, coverImage);
+  } else if (config.template === 'xmas-nordic') {
+    drawXmasNordicHero(ctx, W, innerW, heroTopY, heroMaxH, t, dynamic, isPlaying, pal, coverImage);
+  } else if (config.template === 'xmas-fireplace') {
+    drawXmasFireplaceHero(ctx, W, innerW, heroTopY, heroMaxH, t, dynamic, pal, coverImage, song, fonts.bodyFont);
+  } else if (config.template === 'xmas-snowglobe') {
+    drawXmasSnowglobeHero(ctx, W, innerW, heroTopY, heroMaxH, t, dynamic, isPlaying, pal, coverImage);
+  } else if (config.template === 'xmas-gazette') {
+    drawXmasGazetteHero(ctx, W, innerW, heroTopY, heroMaxH, t, dynamic, pal, coverImage, song, fonts);
+  } else if (config.template === 'xmas-frost') {
+    drawXmasFrostCdHero(ctx, W, innerW, heroTopY, heroMaxH, t, dynamic, isPlaying, pal, coverImage, song);
   }
 
   // Step 6: Draw Song Title, Artist & Lyric Quote cleanly at textTopY
@@ -1285,6 +1309,545 @@ function renderMagazineTemplate(
   tLines.forEach((l, i) => {
     ctx.fillText(l, padX + 4, titleStartY + i * headlineLineH);
   });
+  ctx.restore();
+}
+
+function drawHolidayStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outerR: number,
+  innerR: number,
+  color: string,
+  alpha = 1
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = withAlpha(color, alpha);
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = (i * Math.PI) / 4 - Math.PI / 2;
+    const px = Math.cos(angle) * r;
+    const py = Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSnowflakeCrystal(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  color: string,
+  rotation = 0,
+  alpha = 0.72
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rotation);
+  ctx.strokeStyle = withAlpha(color, alpha);
+  ctx.lineWidth = Math.max(1.2, radius * 0.11);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    const ex = Math.cos(a) * radius;
+    const ey = Math.sin(a) * radius;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+
+    const bx = Math.cos(a) * radius * 0.56;
+    const by = Math.sin(a) * radius * 0.56;
+    for (const sign of [-1, 1]) {
+      const ba = a + sign * 0.65;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + Math.cos(ba) * radius * 0.28, by + Math.sin(ba) * radius * 0.28);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawHollyCorner(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scale: number,
+  leafColor: string,
+  berryColor: string
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  for (const ang of [-0.55, 0.45]) {
+    ctx.save();
+    ctx.rotate(ang);
+    ctx.fillStyle = withAlpha(leafColor, 0.88);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(16, -12, 34, 0);
+    ctx.quadraticCurveTo(16, 12, 0, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+  for (const [bx, by, r] of [
+    [-4, -2, 5],
+    [4, 2, 4.6],
+    [-2, 6, 4.2],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(bx, by, r, 0, Math.PI * 2);
+    ctx.fillStyle = berryColor;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawChristmasBackdropOverlay(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  t: number,
+  dynamic: boolean,
+  pal: Palette,
+  templateId: TemplateId
+) {
+  ctx.save();
+  // Ornamental holiday hairline inset frame
+  const inset = 22;
+  ctx.strokeStyle = withAlpha(pal.accent, 0.26);
+  ctx.lineWidth = 1.4;
+  drawRoundedRect(ctx, inset, inset, W - inset * 2, H - inset * 2, 18);
+  ctx.stroke();
+
+  // Deterministic falling snow across canvas (brighter for Nordic / Snowglobe / Frost)
+  const snowCount =
+    templateId === 'xmas-nordic' || templateId === 'xmas-snowglobe' || templateId === 'xmas-frost'
+      ? 42
+      : 22;
+  const rand = mulberry32(0x20261225);
+  for (let i = 0; i < snowCount; i++) {
+    const baseX = rand() * W;
+    const baseY = rand() * H;
+    const r = 1.4 + rand() * 3.1;
+    const speedY = 22 + rand() * 34;
+    const sway = Math.sin(t * (0.9 + rand()) + i) * 14 * (dynamic ? 1 : 0);
+    const x = (((baseX + sway) % W) + W) % W;
+    const y = dynamic ? (baseY + t * speedY) % H : baseY;
+    const alpha = 0.22 + rand() * 0.42;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = pal.light ? withAlpha(pal.accent, alpha * 0.75) : withAlpha('#ffffff', alpha);
+    ctx.fill();
+  }
+
+  // Subtle corner sparkle stars
+  const twinkle = dynamic ? 0.55 + 0.4 * Math.sin(t * 2.1) : 0.75;
+  drawHolidayStar(ctx, 44, H - 44, 10, 3.2, pal.accent, twinkle * 0.65);
+  drawHolidayStar(ctx, W - 44, 44, 9, 2.8, pal.accent2 || pal.accent, twinkle * 0.6);
+  ctx.restore();
+}
+
+/** X1: 圣夜红金黑胶 — Gold foil sleeve + holly + spinning vinyl with star spindle */
+function drawXmasRoyalHero(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  padX: number,
+  innerW: number,
+  heroTopY: number,
+  heroMaxH: number,
+  t: number,
+  dynamic: boolean,
+  isPlaying: boolean,
+  pal: Palette,
+  coverImage: HTMLImageElement | null
+) {
+  drawVinylHero(ctx, W, padX, innerW, heroTopY, heroMaxH, t, dynamic, isPlaying, pal, coverImage);
+
+  const sleeveSize = Math.min(innerW * 0.64, heroMaxH * 0.92);
+  const sleeveX = Math.max(padX, (W - sleeveSize * 1.44) / 2);
+  const floatOffset = dynamic ? Math.sin(t * 0.9) * 3.5 : 0;
+  const sleeveY = heroTopY + (heroMaxH - sleeveSize) / 2 + floatOffset;
+
+  ctx.save();
+  // Double gold foil border around sleeve
+  ctx.strokeStyle = withAlpha(pal.accent, 0.85);
+  ctx.lineWidth = 3;
+  drawRoundedRect(ctx, sleeveX - 6, sleeveY - 6, sleeveSize + 12, sleeveSize + 12, 18);
+  ctx.stroke();
+
+  // Holly & berry ornaments on top-left & bottom-left corners
+  drawHollyCorner(ctx, sleeveX + 10, sleeveY + 10, 1.05, pal.accent2 || '#2f5d42', '#d9383a');
+  drawHolidayStar(ctx, sleeveX + sleeveSize - 18, sleeveY + 18, 13, 4.5, pal.accent, 0.95);
+
+  // Festive ribbon tag bottom-left of sleeve
+  drawRoundedRect(ctx, sleeveX + 16, sleeveY + sleeveSize - 44, 178, 28, 14);
+  ctx.fillStyle = withAlpha('#9e1b24', 0.92);
+  ctx.fill();
+  ctx.strokeStyle = withAlpha(pal.accent, 0.8);
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.fillStyle = '#fff6e8';
+  ctx.font = '700 11.5px "SFMono-Regular", Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('MERRY XMAS · 33⅓ RPM', sleeveX + 105, sleeveY + sleeveSize - 26);
+  ctx.restore();
+}
+
+/** X2: 北欧雪夜松林 — Layered fir trees backdrop + frosted circular art + falling snow */
+function drawXmasNordicHero(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  innerW: number,
+  heroTopY: number,
+  heroMaxH: number,
+  t: number,
+  dynamic: boolean,
+  isPlaying: boolean,
+  pal: Palette,
+  coverImage: HTMLImageElement | null
+) {
+  const cardW = Math.min(innerW * 0.92, heroMaxH * 0.98);
+  const cardH = Math.min(heroMaxH * 0.96, cardW * 1.02);
+  const x = (W - cardW) / 2;
+  const y = heroTopY + (heroMaxH - cardH) / 2;
+  const cx = x + cardW / 2;
+  const cy = y + cardH * 0.5;
+
+  ctx.save();
+  drawRoundedRect(ctx, x, y, cardW, cardH, 28);
+  const sky = ctx.createLinearGradient(x, y, x, y + cardH);
+  sky.addColorStop(0, withAlpha(pal.bg1, 0.95));
+  sky.addColorStop(1, withAlpha(pal.bg2, 0.9));
+  ctx.fillStyle = sky;
+  ctx.shadowColor = 'rgba(0,0,0,0.42)';
+  ctx.shadowBlur = 32;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.save();
+  drawRoundedRect(ctx, x, y, cardW, cardH, 28);
+  ctx.clip();
+
+  // Layered Nordic fir tree silhouettes in lower half
+  const pineDark = pal.light ? withAlpha('#1d4433', 0.35) : withAlpha('#0e2a1f', 0.88);
+  const pineMid = pal.light ? withAlpha('#285c45', 0.45) : withAlpha(pal.accent2 || '#23533a', 0.62);
+  const trees = [
+    { tx: x + cardW * 0.2, tw: cardW * 0.34, th: cardH * 0.5, col: pineDark },
+    { tx: x + cardW * 0.8, tw: cardW * 0.34, th: cardH * 0.48, col: pineDark },
+    { tx: x + cardW * 0.5, tw: cardW * 0.48, th: cardH * 0.68, col: pineMid },
+  ];
+  for (const tr of trees) {
+    ctx.fillStyle = tr.col;
+    for (let tier = 0; tier < 3; tier++) {
+      const topY = y + cardH - tr.th + tier * (tr.th * 0.22);
+      const baseY = topY + tr.th * 0.46;
+      const halfW = (tr.tw * (0.55 + tier * 0.22)) / 2;
+      ctx.beginPath();
+      ctx.moveTo(tr.tx, topY);
+      ctx.lineTo(tr.tx + halfW, baseY);
+      ctx.lineTo(tr.tx - halfW, baseY);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Golden star atop center pine
+  const pulse = dynamic ? 0.85 + 0.15 * Math.sin(t * 2.4) : 1;
+  drawHolidayStar(ctx, cx, y + cardH * 0.14, 17 * pulse, 6, pal.accent, 0.96);
+
+  // Frosted halo + circular spinning cover medaillon
+  const artR = Math.min(cardW, cardH) * 0.31;
+  ctx.beginPath();
+  ctx.arc(cx, cy + 8, artR + 12, 0, Math.PI * 2);
+  ctx.fillStyle = withAlpha(pal.accent, 0.16);
+  ctx.fill();
+  ctx.strokeStyle = withAlpha(pal.accent, 0.72);
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  ctx.save();
+  ctx.translate(cx, cy + 8);
+  ctx.rotate(dynamic ? t * (isPlaying ? 0.55 : 0.22) : 0);
+  drawCoverArt(ctx, coverImage, pal, -artR, -artR, artR * 2, artR * 2, artR);
+  ctx.restore();
+
+  drawSnowflakeCrystal(ctx, x + 42, y + 44, 15, '#ffffff', t * 0.3, 0.68);
+  drawSnowflakeCrystal(ctx, x + cardW - 42, y + 54, 12, pal.accent, -t * 0.25, 0.75);
+  ctx.restore();
+
+  ctx.strokeStyle = withAlpha(pal.accent, 0.45);
+  ctx.lineWidth = 1.6;
+  drawRoundedRect(ctx, x, y, cardW, cardH, 28);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** X3: 壁炉拍立得 — Hearth polaroid photo + red wax seal + MERRY XMAS postmark */
+function drawXmasFireplaceHero(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  innerW: number,
+  heroTopY: number,
+  heroMaxH: number,
+  t: number,
+  dynamic: boolean,
+  pal: Palette,
+  coverImage: HTMLImageElement | null,
+  song: Song,
+  bodyFont: string
+) {
+  drawPolaroidHero(
+    ctx,
+    W,
+    innerW,
+    heroTopY,
+    heroMaxH,
+    t,
+    dynamic,
+    pal,
+    coverImage,
+    song,
+    bodyFont,
+    'DEC 25 · 2026'
+  );
+
+  const frameW = Math.min(innerW * 0.78, heroMaxH * 0.8);
+  const frameH = Math.min(heroMaxH * 0.96, frameW * 1.18);
+  const fx = (W - frameW) / 2;
+  const fy = heroTopY + (heroMaxH - frameH) / 2;
+
+  ctx.save();
+  ctx.translate(W / 2, heroTopY + heroMaxH / 2);
+  ctx.rotate((dynamic ? Math.sin(t * 0.55) * 0.9 : -1.2) * (Math.PI / 180));
+  ctx.translate(-W / 2, -(heroTopY + heroMaxH / 2));
+
+  // Red wax seal at top-right corner of Polaroid
+  const sx = fx + frameW - 34;
+  const sy = fy + 26;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 22, 0, Math.PI * 2);
+  ctx.fillStyle = '#9e1b24';
+  ctx.shadowColor = 'rgba(0,0,0,0.38)';
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = withAlpha(pal.accent, 0.85);
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  drawHolidayStar(ctx, sx, sy, 10, 3.6, '#f6dfb0', 0.95);
+
+  // Festive stamp label bottom-right
+  ctx.fillStyle = '#9e1b24';
+  ctx.font = '700 12px "SFMono-Regular", Consolas, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText('MERRY CHRISTMAS ★ HEARTHSIDE', fx + frameW - 22, fy + frameH - 18);
+  ctx.restore();
+}
+
+/** X4: 水晶雪球唱片 — Glass snowglobe encasing vinyl & cover art on engraved brass base */
+function drawXmasSnowglobeHero(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  innerW: number,
+  heroTopY: number,
+  heroMaxH: number,
+  t: number,
+  dynamic: boolean,
+  isPlaying: boolean,
+  pal: Palette,
+  coverImage: HTMLImageElement | null
+) {
+  const globeR = Math.min(innerW * 0.4, heroMaxH * 0.41);
+  const cx = W / 2;
+  const cy = heroTopY + heroMaxH * 0.43;
+
+  ctx.save();
+  // Ambient glow behind snowglobe
+  const aura = ctx.createRadialGradient(cx, cy, globeR * 0.3, cx, cy, globeR * 1.28);
+  aura.addColorStop(0, withAlpha(pal.accent, 0.28));
+  aura.addColorStop(1, withAlpha(pal.bg1, 0));
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(cx, cy, globeR * 1.28, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Glass sphere body
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, globeR, 0, Math.PI * 2);
+  ctx.fillStyle = pal.light ? 'rgba(255,255,255,0.58)' : 'rgba(14, 24, 38, 0.72)';
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = 30;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.clip();
+
+  // Rotating record + cover inside sphere
+  const artR = globeR * 0.62;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(dynamic ? t * (isPlaying ? 0.65 : 0.25) : 0);
+  drawCoverArt(ctx, coverImage, pal, -artR, -artR, artR * 2, artR * 2, artR);
+  ctx.restore();
+
+  // Swirling snow inside globe (seeded PRNG)
+  const rand = mulberry32(0x736e6f77);
+  for (let i = 0; i < 34; i++) {
+    const a = rand() * Math.PI * 2 + (dynamic ? t * (0.35 + rand() * 0.4) : 0);
+    const dist = (0.25 + rand() * 0.72) * globeR;
+    const sx = cx + Math.cos(a) * dist;
+    const sy = cy + Math.sin(a) * dist;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 1.5 + rand() * 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = withAlpha('#ffffff', 0.45 + rand() * 0.45);
+    ctx.fill();
+  }
+
+  // Arched glass reflection highlight
+  ctx.beginPath();
+  ctx.arc(cx - globeR * 0.16, cy - globeR * 0.14, globeR * 0.76, Math.PI * 1.05, Math.PI * 1.48);
+  ctx.strokeStyle = 'rgba(255,255,255,0.46)';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+
+  // Sphere outer crystal rim
+  ctx.beginPath();
+  ctx.arc(cx, cy, globeR, 0, Math.PI * 2);
+  ctx.strokeStyle = withAlpha(pal.accent, 0.72);
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // Pedestal base
+  const baseW = globeR * 1.18;
+  const baseH = Math.max(46, globeR * 0.29);
+  const baseX = cx - baseW / 2;
+  const baseY = cy + globeR * 0.82;
+  drawRoundedRect(ctx, baseX, baseY, baseW, baseH, 12);
+  const baseGrad = ctx.createLinearGradient(baseX, baseY, baseX + baseW, baseY);
+  baseGrad.addColorStop(0, '#3a1414');
+  baseGrad.addColorStop(0.5, '#6c2224');
+  baseGrad.addColorStop(1, '#3a1414');
+  ctx.fillStyle = baseGrad;
+  ctx.fill();
+  ctx.strokeStyle = withAlpha(pal.accent, 0.85);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = pal.accent;
+  ctx.font = '700 13px "SFMono-Regular", Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('★ CHRISTMAS SNOWGLOBE ★', cx, baseY + baseH * 0.62);
+  ctx.restore();
+}
+
+/** X5: 冬日特刊报头 — Vintage Christmas Gazette editorial layout */
+function drawXmasGazetteHero(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  innerW: number,
+  heroTopY: number,
+  heroMaxH: number,
+  t: number,
+  dynamic: boolean,
+  pal: Palette,
+  coverImage: HTMLImageElement | null,
+  song: Song,
+  fonts: { titleFont: string; bodyFont: string }
+) {
+  const cardW = Math.min(innerW * 0.96, heroMaxH * 1.12);
+  const cardH = Math.min(heroMaxH * 0.95, cardW * 0.96);
+  const x = (W - cardW) / 2;
+  const y = heroTopY + (heroMaxH - cardH) / 2;
+
+  ctx.save();
+  drawRoundedRect(ctx, x, y, cardW, cardH, 14);
+  ctx.fillStyle = pal.light ? 'rgba(255,252,245,0.92)' : withAlpha(pal.bg2, 0.9);
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 28;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = withAlpha(pal.accent, 0.72);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Gazette top crimson banner
+  const pad = 24;
+  drawRoundedRect(ctx, x + pad, y + pad, cardW - pad * 2, 42, 6);
+  ctx.fillStyle = '#a31c24';
+  ctx.fill();
+
+  ctx.fillStyle = '#fff5e4';
+  ctx.font = `700 16px ${fonts.titleFont}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('THE CHRISTMAS GAZETTE · NO. 1225', x + cardW / 2, y + pad + 27);
+
+  // Cover art + ticket detail strip side-by-side
+  const contentTop = y + pad + 58;
+  const contentH = cardH - pad * 2 - 66;
+  const artSize = Math.min(cardW * 0.5, contentH);
+  drawCoverArt(ctx, coverImage, pal, x + pad, contentTop, artSize, artSize, 10);
+
+  const infoX = x + pad + artSize + 20;
+  const infoW = cardW - pad * 2 - artSize - 20;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = pal.accent;
+  ctx.font = '700 12px "SFMono-Regular", Consolas, monospace';
+  ctx.fillText('WINTER COLLECTION', infoX, contentTop + 20);
+
+  ctx.fillStyle = pal.text;
+  ctx.font = `700 22px ${fonts.titleFont}`;
+  const headlineLines = measureWrappedLines(ctx, song.title, infoW, 2);
+  headlineLines.forEach((ln, idx) => {
+    ctx.fillText(ln, infoX, contentTop + 52 + idx * 28);
+  });
+
+  ctx.fillStyle = pal.muted;
+  ctx.font = `500 14px ${fonts.bodyFont}`;
+  ctx.fillText((song.album || 'Holiday Special').slice(0, 22), infoX, contentTop + 122);
+
+  // Festive holly + floating star indicator bottom-right
+  const shimmer = dynamic ? 0.7 + 0.3 * Math.sin(t * 2) : 0.9;
+  drawHollyCorner(ctx, x + cardW - 44, y + cardH - 36, 0.95, pal.accent2 || '#2f5d42', '#b8252b');
+  drawHolidayStar(ctx, infoX + 12, contentTop + artSize - 16, 10, 3.5, pal.accent, shimmer);
+  ctx.restore();
+}
+
+/** X6: 冰晶极光 CD — Frosted jewel case with iridescent snowflake crystals */
+function drawXmasFrostCdHero(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  innerW: number,
+  heroTopY: number,
+  heroMaxH: number,
+  t: number,
+  dynamic: boolean,
+  isPlaying: boolean,
+  pal: Palette,
+  coverImage: HTMLImageElement | null,
+  song: Song
+) {
+  drawCdJewelHero(ctx, W, innerW, heroTopY, heroMaxH, t, dynamic, isPlaying, pal, coverImage, song);
+
+  const caseH = Math.min(innerW * 0.64, heroMaxH * 0.88);
+  const caseW = caseH * 1.12;
+  const x = Math.max(36, (W - caseW * 1.24) / 2);
+  const y = heroTopY + (heroMaxH - caseH) / 2;
+
+  ctx.save();
+  drawSnowflakeCrystal(ctx, x + 22, y + 22, 18, pal.accent, t * 0.28, 0.88);
+  drawSnowflakeCrystal(ctx, x + caseW * 1.16, y + caseH - 22, 16, pal.accent2 || '#bfe6ff', -t * 0.35, 0.85);
+  drawHolidayStar(ctx, x + caseW - 14, y + 18, 11, 3.5, '#ffffff', 0.82);
   ctx.restore();
 }
 

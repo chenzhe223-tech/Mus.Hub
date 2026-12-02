@@ -36,7 +36,13 @@ export type TemplateId =
   | 'glass'
   | 'cassette'
   | 'cd'
-  | 'magazine';
+  | 'magazine'
+  | 'xmas-royal'
+  | 'xmas-nordic'
+  | 'xmas-fireplace'
+  | 'xmas-snowglobe'
+  | 'xmas-gazette'
+  | 'xmas-frost';
 
 export type RatioId = '3:4' | '9:16' | '1:1' | '4:5';
 
@@ -51,7 +57,12 @@ export type PaletteKey =
   | 'emerald'
   | 'ivory'
   | 'sunshine'
-  | 'sky';
+  | 'sky'
+  | 'xmas-crimson'
+  | 'xmas-pine'
+  | 'xmas-snow'
+  | 'xmas-frost'
+  | 'xmas-ginger';
 
 export type FontStyleId = 'modern' | 'serif' | 'retro' | 'poetic';
 

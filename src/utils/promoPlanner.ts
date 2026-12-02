@@ -14,6 +14,12 @@ const TEMPLATE_LABELS: Record<TemplateId, string> = {
   cassette: '模拟磁带',
   cd: '透明 CD 盒',
   glass: '磨砂画框',
+  'xmas-royal': '圣夜红金黑胶',
+  'xmas-nordic': '北欧雪夜松林',
+  'xmas-fireplace': '壁炉拍立得',
+  'xmas-snowglobe': '水晶雪球唱片',
+  'xmas-gazette': '冬日特刊报头',
+  'xmas-frost': '冰晶极光 CD',
 };
 
 export type SongMoodId = 'late-night' | 'retro-city' | 'indie-folk' | 'upbeat-pop';

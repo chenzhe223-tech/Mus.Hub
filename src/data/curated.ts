@@ -319,6 +319,679 @@ export const CURATED_SONGS: Song[] = [
   },
 ];
 
+function buildHolidaySleeveCover(options: {
+  bgTop: string;
+  bgBottom: string;
+  accent: string;
+  accent2: string;
+  kicker: string;
+  headline: string;
+  subline: string;
+  motif: 'star' | 'pine' | 'lantern' | 'firework';
+}): string {
+  const { bgTop, bgBottom, accent, accent2, kicker, headline, subline, motif } = options;
+  const motifSvg =
+    motif === 'star'
+      ? `<circle cx="400" cy="340" r="144" fill="${accent}" opacity="0.16"/>
+         <circle cx="400" cy="340" r="98" fill="none" stroke="${accent}" stroke-width="2.5" opacity="0.78"/>
+         <path d="M400 220 L424 316 L520 340 L424 364 L400 460 L376 364 L280 340 L376 316 Z" fill="${accent}"/>
+         <circle cx="230" cy="210" r="5" fill="#fff7e6" opacity="0.75"/>
+         <circle cx="570" cy="230" r="7" fill="#fff7e6" opacity="0.82"/>
+         <circle cx="550" cy="465" r="4.5" fill="${accent2}" opacity="0.8"/>`
+      : motif === 'pine'
+        ? `<circle cx="400" cy="310" r="168" fill="${accent}" opacity="0.12"/>
+           <polygon points="400,175 492,315 308,315" fill="${accent2}" opacity="0.85"/>
+           <polygon points="400,245 524,398 276,398" fill="${accent2}"/>
+           <polygon points="400,320 552,476 248,476" fill="${accent}" opacity="0.92"/>
+           <circle cx="400" cy="166" r="14" fill="#f7e3a1"/>`
+        : motif === 'lantern'
+          ? `<circle cx="400" cy="342" r="154" fill="${accent}" opacity="0.22"/>
+             <ellipse cx="400" cy="342" rx="112" ry="132" fill="${accent}" opacity="0.9"/>
+             <ellipse cx="400" cy="342" rx="66" ry="128" fill="none" stroke="${accent2}" stroke-width="2.2" opacity="0.8"/>
+             <rect x="356" y="194" width="88" height="20" rx="5" fill="${accent2}"/>
+             <rect x="356" y="472" width="88" height="20" rx="5" fill="${accent2}"/>
+             <line x1="400" y1="492" x2="400" y2="554" stroke="${accent2}" stroke-width="4"/>`
+          : `<circle cx="400" cy="336" r="150" fill="${accent}" opacity="0.14"/>
+             <g stroke="${accent}" stroke-width="3" stroke-linecap="round">
+               <line x1="400" y1="205" x2="400" y2="276"/><line x1="400" y1="396" x2="400" y2="467"/>
+               <line x1="269" y1="336" x2="340" y2="336"/><line x1="460" y1="336" x2="531" y2="336"/>
+               <line x1="308" y1="244" x2="358" y2="294"/><line x1="442" y1="378" x2="492" y2="428"/>
+               <line x1="492" y1="244" x2="442" y2="294"/><line x1="358" y1="378" x2="308" y2="428"/>
+             </g>
+             <circle cx="400" cy="336" r="24" fill="${accent2}"/>`;
+
+  return svgToDataUrl(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">
+      <defs>
+        <linearGradient id="hbg" x1="0" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stop-color="${bgTop}"/>
+          <stop offset="100%" stop-color="${bgBottom}"/>
+        </linearGradient>
+      </defs>
+      <rect width="800" height="800" fill="url(#hbg)"/>
+      <rect x="44" y="44" width="712" height="712" fill="none" stroke="${accent}" stroke-opacity="0.34" stroke-width="2"/>
+      ${motifSvg}
+      <text x="400" y="106" text-anchor="middle" fill="${accent}" font-family="'SFMono-Regular', monospace" font-size="18" letter-spacing="8">${kicker}</text>
+      <text x="400" y="644" text-anchor="middle" fill="#fff7ec" font-family="Georgia, 'Songti SC', serif" font-size="40" font-weight="700" letter-spacing="4">${headline}</text>
+      <text x="400" y="694" text-anchor="middle" fill="#e9dcc8" opacity="0.82" font-family="'SFMono-Regular', monospace" font-size="16" letter-spacing="5">${subline}</text>
+    </svg>
+  `);
+}
+
+function makeHolidayTrack(params: {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  duration: string;
+  lyric: string;
+  bpm: number;
+  searchQuery: string;
+  country: 'TW' | 'HK' | 'US' | 'JP' | 'KR';
+  motif: 'star' | 'pine' | 'lantern' | 'firework';
+  palette: Palette;
+}): Song & { searchQuery?: string; searchCountry?: 'TW' | 'HK' | 'US' | 'JP' | 'KR' } {
+  return {
+    id: params.id,
+    title: params.title,
+    artist: params.artist,
+    album: params.album,
+    duration: params.duration,
+    cover: buildHolidaySleeveCover({
+      bgTop: params.palette.bg1,
+      bgBottom: params.palette.bg2,
+      accent: params.palette.accent,
+      accent2: params.palette.accent2 || params.palette.accent,
+      kicker: params.motif === 'lantern' ? 'LUNAR NEW YEAR · SPECIAL' : params.motif === 'firework' ? 'NEW YEAR COUNTDOWN' : 'CHRISTMAS EDITION · 2026',
+      headline: params.title.slice(0, 22),
+      subline: params.artist.toUpperCase().slice(0, 28),
+      motif: params.motif,
+    }),
+    lyric: params.lyric,
+    palette: params.palette,
+    previewUrl: null,
+    chordFreqs: [261.63, 329.63, 392.0, 493.88, 587.33],
+    bpm: params.bpm,
+    source: 'curated',
+    searchQuery: params.searchQuery,
+    searchCountry: params.country,
+  };
+}
+
+export const CHRISTMAS_PALETTE_DEFAULT: Palette = {
+  bg1: '#2b090d',
+  bg2: '#63141c',
+  accent: '#e5b968',
+  accent2: '#2f5d42',
+  text: '#fff7ec',
+  muted: '#dec2b5',
+  light: false,
+};
+
+const XMAS_PINE_PAL: Palette = {
+  bg1: '#0b1f18',
+  bg2: '#194030',
+  accent: '#d9433b',
+  accent2: '#f0c975',
+  text: '#f5f1e8',
+  muted: '#b2c8bc',
+  light: false,
+};
+
+const XMAS_FROST_PAL: Palette = {
+  bg1: '#0d192b',
+  bg2: '#1e3b5c',
+  accent: '#bfe6ff',
+  accent2: '#f5c76b',
+  text: '#f4f8fc',
+  muted: '#acc2d8',
+  light: false,
+};
+
+const NY_CRIMSON_PAL: Palette = {
+  bg1: '#3a070b',
+  bg2: '#8a141d',
+  accent: '#f5c85c',
+  accent2: '#ff8a5b',
+  text: '#fff6e8',
+  muted: '#ecc8b4',
+  light: false,
+};
+
+const NY_MIDNIGHT_PAL: Palette = {
+  bg1: '#11162a',
+  bg2: '#283666',
+  accent: '#f7ca6e',
+  accent2: '#6dd5ed',
+  text: '#f7f4ec',
+  muted: '#b9c3dc',
+  light: false,
+};
+
+export interface HolidaySeedSong extends Song {
+  searchQuery?: string;
+  searchCountry?: 'TW' | 'HK' | 'US' | 'JP' | 'KR';
+}
+
+// 专辑一：圣诞全球传唱特辑（精选 15 首，含 Christmas List 与 山下达郎 平安夜）
+export const CHRISTMAS_ALBUM_SONGS: HolidaySeedSong[] = [
+  makeHolidayTrack({
+    id: 'xmas-1',
+    title: 'All I Want for Christmas Is You',
+    artist: 'Mariah Carey',
+    album: 'Merry Christmas',
+    duration: '04:01',
+    lyric: "I don't want a lot for Christmas, there is just one thing I need.",
+    bpm: 150,
+    searchQuery: 'All I Want for Christmas Is You Mariah Carey',
+    country: 'US',
+    motif: 'star',
+    palette: CHRISTMAS_PALETTE_DEFAULT,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-2',
+    title: 'Last Christmas',
+    artist: 'Wham!',
+    album: 'Music from the Edge of Heaven',
+    duration: '04:22',
+    lyric: 'Last Christmas, I gave you my heart, but the very next day you gave it away.',
+    bpm: 108,
+    searchQuery: 'Last Christmas Wham!',
+    country: 'US',
+    motif: 'pine',
+    palette: XMAS_PINE_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-3',
+    title: 'Christmas List',
+    artist: 'Anson Seabra',
+    album: 'Christmas List - Single',
+    duration: '02:58',
+    lyric: "Dear Santa, I've been trying all year long to make your nice list.",
+    bpm: 88,
+    searchQuery: 'Christmas List Anson Seabra',
+    country: 'US',
+    motif: 'star',
+    palette: XMAS_FROST_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-4',
+    title: '平安夜 (Christmas Eve / クリスマス・イブ)',
+    artist: '山下達郎',
+    album: 'MELODIES · 30th Anniversary Edition',
+    duration: '04:15',
+    lyric: '雨は夜更け過ぎに 雪へと変わるだろう · Silent night, Holy night.',
+    bpm: 112,
+    searchQuery: '山下達郎 クリスマス イブ',
+    country: 'JP',
+    motif: 'pine',
+    palette: XMAS_FROST_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-5',
+    title: 'Snowman',
+    artist: 'Sia',
+    album: 'Everyday Is Christmas',
+    duration: '02:45',
+    lyric: "Don't cry, snowman, not in front of me, who'll catch your tears if you can't catch me.",
+    bpm: 105,
+    searchQuery: 'Snowman Sia',
+    country: 'US',
+    motif: 'star',
+    palette: XMAS_FROST_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-6',
+    title: 'Santa Tell Me',
+    artist: 'Ariana Grande',
+    album: 'Santa Tell Me - Single',
+    duration: '03:24',
+    lyric: "Santa, tell me if you're really there, don't make me fall in love again.",
+    bpm: 96,
+    searchQuery: 'Santa Tell Me Ariana Grande',
+    country: 'US',
+    motif: 'star',
+    palette: CHRISTMAS_PALETTE_DEFAULT,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-7',
+    title: 'Mistletoe',
+    artist: 'Justin Bieber',
+    album: 'Under the Mistletoe',
+    duration: '03:02',
+    lyric: "With you, shawty with you, under the mistletoe.",
+    bpm: 81,
+    searchQuery: 'Mistletoe Justin Bieber',
+    country: 'US',
+    motif: 'pine',
+    palette: XMAS_PINE_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-8',
+    title: 'Jingle Bell Rock',
+    artist: 'Bobby Helms',
+    album: 'Jingle Bell Rock - Single',
+    duration: '02:11',
+    lyric: "Jingle bell, jingle bell, jingle bell rock, snowing and blowing up bushels of fun.",
+    bpm: 120,
+    searchQuery: 'Jingle Bell Rock Bobby Helms',
+    country: 'US',
+    motif: 'star',
+    palette: CHRISTMAS_PALETTE_DEFAULT,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-9',
+    title: "Rockin' Around the Christmas Tree",
+    artist: 'Brenda Lee',
+    album: 'Merry Christmas from Brenda Lee',
+    duration: '02:06',
+    lyric: "Rockin' around the Christmas tree at the Christmas party hop.",
+    bpm: 140,
+    searchQuery: "Rockin' Around the Christmas Tree Brenda Lee",
+    country: 'US',
+    motif: 'pine',
+    palette: XMAS_PINE_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-10',
+    title: "It's Beginning to Look a Lot Like Christmas",
+    artist: 'Michael Bublé',
+    album: 'Christmas',
+    duration: '03:26',
+    lyric: "It's beginning to look a lot like Christmas, everywhere you go.",
+    bpm: 94,
+    searchQuery: "It's Beginning to Look a Lot Like Christmas Michael Buble",
+    country: 'US',
+    motif: 'star',
+    palette: CHRISTMAS_PALETTE_DEFAULT,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-11',
+    title: 'Feliz Navidad',
+    artist: 'José Feliciano',
+    album: 'Feliz Navidad',
+    duration: '03:02',
+    lyric: 'Feliz Navidad, próspero año y felicidad — I wanna wish you a Merry Christmas.',
+    bpm: 148,
+    searchQuery: 'Feliz Navidad Jose Feliciano',
+    country: 'US',
+    motif: 'star',
+    palette: CHRISTMAS_PALETTE_DEFAULT,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-12',
+    title: 'Underneath the Tree',
+    artist: 'Kelly Clarkson',
+    album: 'Wrapped in Red',
+    duration: '03:49',
+    lyric: "You're here where you should be, snow is falling as the carolers sing.",
+    bpm: 160,
+    searchQuery: 'Underneath the Tree Kelly Clarkson',
+    country: 'US',
+    motif: 'pine',
+    palette: XMAS_PINE_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-13',
+    title: 'White Christmas',
+    artist: 'Bing Crosby',
+    album: 'White Christmas',
+    duration: '03:03',
+    lyric: "I'm dreaming of a white Christmas, just like the ones I used to know.",
+    bpm: 78,
+    searchQuery: 'White Christmas Bing Crosby',
+    country: 'US',
+    motif: 'star',
+    palette: XMAS_FROST_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-14',
+    title: 'Happy Xmas (War Is Over)',
+    artist: 'John Lennon & Yoko Ono',
+    album: 'Happy Xmas',
+    duration: '03:33',
+    lyric: 'So this is Christmas, and what have you done? Another year over.',
+    bpm: 74,
+    searchQuery: 'Happy Xmas War Is Over John Lennon',
+    country: 'US',
+    motif: 'pine',
+    palette: XMAS_PINE_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'xmas-15',
+    title: '圣诞结',
+    artist: '陈奕迅',
+    album: '七',
+    duration: '04:41',
+    lyric: 'Merry Merry Christmas, Lonely Lonely Christmas，人浪中想真心告白，但你只想听听笑话。',
+    bpm: 76,
+    searchQuery: '陳奕迅 聖誕結',
+    country: 'HK',
+    motif: 'star',
+    palette: CHRISTMAS_PALETTE_DEFAULT,
+  }),
+];
+
+// 专辑二：华人新年贺岁特辑（国语 / 粤语新年经典 12 首）
+export const CHINESE_NY_ALBUM_SONGS: HolidaySeedSong[] = [
+  makeHolidayTrack({
+    id: 'cny-1',
+    title: '恭喜发财',
+    artist: '刘德华',
+    album: '继续谈情',
+    duration: '03:22',
+    lyric: '我恭喜你发财，我恭喜你精彩，最好的请过来，不好的请走开。',
+    bpm: 128,
+    searchQuery: '劉德華 恭喜發財',
+    country: 'HK',
+    motif: 'lantern',
+    palette: NY_CRIMSON_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'cny-2',
+    title: '财神到',
+    artist: '许冠杰',
+    album: '财神到',
+    duration: '02:56',
+    lyric: '财神到，财神到，好心得好报；财神话，财神话，揾钱依正路。',
+    bpm: 132,
+    searchQuery: '許冠傑 財神到',
+    country: 'HK',
+    motif: 'lantern',
+    palette: NY_CRIMSON_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'cny-3',
+    title: '发财发福中国年',
+    artist: '中国娃娃',
+    album: '贺岁经典',
+    duration: '03:20',
+    lyric: '财神来敲我家门，娃娃来点灯，新的一年红红火火好运满乾坤。',
+    bpm: 126,
+    searchQuery: '中國娃娃 發財發福中國年',
+    country: 'TW',
+    motif: 'lantern',
+    palette: NY_CRIMSON_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'cny-4',
+    title: '好运来',
+    artist: '祖海',
+    album: '好运来',
+    duration: '03:38',
+    lyric: '好运来祝你好运来，好运带来了喜和爱，迎着春风笑开怀。',
+    bpm: 124,
+    searchQuery: '祖海 好運來',
+    country: 'TW',
+    motif: 'lantern',
+    palette: NY_CRIMSON_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'cny-5',
+    title: '欢乐中国年',
+    artist: '孙悦',
+    album: '欢乐中国年',
+    duration: '03:54',
+    lyric: '恭喜呀恭喜，发呀发大财，好运当头坏运永离开。',
+    bpm: 122,
+    searchQuery: '孫悅 歡樂中國年',
+    country: 'TW',
+    motif: 'lantern',
+    palette: NY_CRIMSON_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'cny-6',
+    title: '难忘今宵',
+    artist: '李谷一',
+    album: '春晚金曲典藏',
+    duration: '03:45',
+    lyric: '难忘今宵，难忘今宵，无论天涯与海角，神州万里同怀抱。',
+    bpm: 78,
+    searchQuery: '李谷一 難忘今宵',
+    country: 'TW',
+    motif: 'lantern',
+    palette: NY_CRIMSON_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'cny-7',
+    title: '恭喜恭喜',
+    artist: '卓依婷',
+    album: '恭喜发财贺新年',
+    duration: '02:58',
+    lyric: '每条大街小巷，每个人的嘴里，见面第一句话，就是恭喜恭喜。',
+    bpm: 118,
+    searchQuery: '卓依婷 恭喜恭喜',
+    country: 'TW',
+    motif: 'lantern',
+    palette: NY_CRIMSON_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'cny-8',
+    title: '祝福你',
+    artist: '华纳群星',
+    album: '新年金曲',
+    duration: '03:18',
+    lyric: '祝福你，在每一天里，永远多采多姿，心想事成万事胜意。',
+    bpm: 116,
+    searchQuery: '甄妮 祝福你 新年',
+    country: 'HK',
+    motif: 'lantern',
+    palette: NY_CRIMSON_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'cny-9',
+    title: '新年快乐',
+    artist: '小虎队 & 忧欢派对',
+    album: '新年快乐',
+    duration: '04:08',
+    lyric: '好喜欢看你坦白的眼眸，一片蔚蓝晴空，四季还有夏和冬。',
+    bpm: 114,
+    searchQuery: '小虎隊 新年快樂',
+    country: 'TW',
+    motif: 'firework',
+    palette: NY_CRIMSON_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'cny-10',
+    title: '迎春花',
+    artist: 'Twins',
+    album: '八十块环游世界贺岁',
+    duration: '02:44',
+    lyric: '好一朵迎春花，人人都爱它，好一朵迎春花，迎来大地放光华。',
+    bpm: 120,
+    searchQuery: 'Twins 迎春花',
+    country: 'HK',
+    motif: 'lantern',
+    palette: NY_CRIMSON_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'cny-11',
+    title: '相亲相爱',
+    artist: '飞碟群星',
+    album: '相亲相爱',
+    duration: '04:32',
+    lyric: '因为我们是一家人，相亲相爱的一家人，有缘才能相聚。',
+    bpm: 92,
+    searchQuery: '相親相愛 一家人',
+    country: 'TW',
+    motif: 'lantern',
+    palette: NY_CRIMSON_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'cny-12',
+    title: '常回家看看',
+    artist: '陈红',
+    album: '常回家看看',
+    duration: '03:50',
+    lyric: '找点空闲，找点时间，领着孩子，常回家看看。',
+    bpm: 88,
+    searchQuery: '陳紅 常回家看看',
+    country: 'TW',
+    motif: 'lantern',
+    palette: NY_CRIMSON_PAL,
+  }),
+];
+
+// 专辑三：国际跨年精选（韩 / 日 / 欧美新年与冬日代表作 12 首）
+export const INTL_NY_ALBUM_SONGS: HolidaySeedSong[] = [
+  makeHolidayTrack({
+    id: 'ny-intl-1',
+    title: 'Happy New Year',
+    artist: 'ABBA',
+    album: 'Super Trouper',
+    duration: '04:23',
+    lyric: 'Happy New Year, Happy New Year, may we all have a vision now and then.',
+    bpm: 98,
+    searchQuery: 'Happy New Year ABBA',
+    country: 'US',
+    motif: 'firework',
+    palette: NY_MIDNIGHT_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'ny-intl-2',
+    title: "New Year's Day",
+    artist: 'Taylor Swift',
+    album: 'reputation',
+    duration: '03:55',
+    lyric: "Hold on to the memories, they will hold on to you — on New Year's Day.",
+    bpm: 94,
+    searchQuery: "New Year's Day Taylor Swift",
+    country: 'US',
+    motif: 'firework',
+    palette: NY_MIDNIGHT_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'ny-intl-3',
+    title: 'Firework',
+    artist: 'Katy Perry',
+    album: 'Teenage Dream',
+    duration: '03:48',
+    lyric: "Baby, you're a firework, come on show 'em what you're worth.",
+    bpm: 124,
+    searchQuery: 'Firework Katy Perry',
+    country: 'US',
+    motif: 'firework',
+    palette: NY_MIDNIGHT_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'ny-intl-4',
+    title: 'Auld Lang Syne (友谊地久天长)',
+    artist: 'Lea Michele',
+    album: "New Year's Eve Soundtrack",
+    duration: '03:18',
+    lyric: "Should auld acquaintance be forgot, and never brought to mind?",
+    bpm: 82,
+    searchQuery: 'Auld Lang Syne',
+    country: 'US',
+    motif: 'firework',
+    palette: NY_MIDNIGHT_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'ny-intl-5',
+    title: 'The First Snow (初雪 / 첫 눈)',
+    artist: 'EXO',
+    album: 'Miracles in December',
+    duration: '03:27',
+    lyric: '첫눈 오는 이런 오후에 너에게 전화를 걸 수만 있다면 기쁠텐데.',
+    bpm: 95,
+    searchQuery: 'EXO 첫 눈 First Snow',
+    country: 'KR',
+    motif: 'star',
+    palette: XMAS_FROST_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'ny-intl-6',
+    title: 'As You Wish (이루리)',
+    artist: 'WJSN (宇宙少女)',
+    album: 'As You Wish',
+    duration: '03:16',
+    lyric: '이루리 이루리 다 이루어질 거야 — 新年零点许下的心愿都会成真。',
+    bpm: 122,
+    searchQuery: 'WJSN 이루리 As You Wish',
+    country: 'KR',
+    motif: 'firework',
+    palette: NY_MIDNIGHT_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'ny-intl-7',
+    title: 'Merry & Happy',
+    artist: 'TWICE',
+    album: 'Merry & Happy',
+    duration: '03:12',
+    lyric: "今年冬天因为有你在身边，Every single day is Merry & Happy.",
+    bpm: 118,
+    searchQuery: 'TWICE Merry Happy',
+    country: 'KR',
+    motif: 'pine',
+    palette: XMAS_PINE_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'ny-intl-8',
+    title: 'This Christmas',
+    artist: 'TAEYEON (泰妍)',
+    album: 'This Christmas - Winter is Coming',
+    duration: '04:27',
+    lyric: 'This Christmas, 像初雪一样静静落在记忆里的温柔冬夜。',
+    bpm: 72,
+    searchQuery: 'TAEYEON This Christmas',
+    country: 'KR',
+    motif: 'star',
+    palette: XMAS_FROST_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'ny-intl-9',
+    title: 'Merry Christmas, Mr. Lawrence',
+    artist: '坂本龍一 (Ryuichi Sakamoto)',
+    album: '1996',
+    duration: '04:48',
+    lyric: '钢琴独奏划破凛冽冬夜，留给岁末最克制而隽永的感动。',
+    bpm: 84,
+    searchQuery: 'Merry Christmas Mr. Lawrence Ryuichi Sakamoto',
+    country: 'JP',
+    motif: 'star',
+    palette: XMAS_FROST_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'ny-intl-10',
+    title: 'クリスマスソング (Christmas Song)',
+    artist: 'back number',
+    album: 'シャンデリア',
+    duration: '05:40',
+    lyric: '会いたいんだ 今すぐその角から 飛び出してきてくれないか。',
+    bpm: 80,
+    searchQuery: 'back number クリスマスソング',
+    country: 'JP',
+    motif: 'pine',
+    palette: XMAS_PINE_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'ny-intl-11',
+    title: '夜に駆ける (向夜晚奔去)',
+    artist: 'YOASOBI',
+    album: 'THE BOOK',
+    duration: '04:21',
+    lyric: '騒がしい日々に笑えない君に 思い付く限り眩しい明日を。',
+    bpm: 130,
+    searchQuery: 'YOASOBI 夜に駆ける',
+    country: 'JP',
+    motif: 'firework',
+    palette: NY_MIDNIGHT_PAL,
+  }),
+  makeHolidayTrack({
+    id: 'ny-intl-12',
+    title: '時代 (时代)',
+    artist: '中島みゆき',
+    album: '時代 -Time goes around-',
+    duration: '05:36',
+    lyric: 'まわる まわるよ 時代はまわる — 岁末回顾与迎接新年最温暖的力量。',
+    bpm: 76,
+    searchQuery: '中島みゆき 時代',
+    country: 'JP',
+    motif: 'firework',
+    palette: NY_MIDNIGHT_PAL,
+  }),
+];
+
 export const PRESET_PALETTES: Record<Exclude<PaletteKey, 'auto'>, Palette> = {
   midnight: {
     bg1: '#0f1218',
@@ -392,6 +1065,51 @@ export const PRESET_PALETTES: Record<Exclude<PaletteKey, 'auto'>, Palette> = {
     muted: '#526b7c',
     light: true,
   },
+  'xmas-crimson': {
+    bg1: '#2b090d',
+    bg2: '#63141c',
+    accent: '#e5b968',
+    accent2: '#2f5d42',
+    text: '#fff7ec',
+    muted: '#dec2b5',
+    light: false,
+  },
+  'xmas-pine': {
+    bg1: '#0b1f18',
+    bg2: '#194030',
+    accent: '#d9433b',
+    accent2: '#f0c975',
+    text: '#f5f1e8',
+    muted: '#b2c8bc',
+    light: false,
+  },
+  'xmas-snow': {
+    bg1: '#f9f4eb',
+    bg2: '#eadcc9',
+    accent: '#b8252b',
+    accent2: '#23533a',
+    text: '#241414',
+    muted: '#735754',
+    light: true,
+  },
+  'xmas-frost': {
+    bg1: '#0d192b',
+    bg2: '#1e3b5c',
+    accent: '#bfe6ff',
+    accent2: '#f5c76b',
+    text: '#f4f8fc',
+    muted: '#acc2d8',
+    light: false,
+  },
+  'xmas-ginger': {
+    bg1: '#23120b',
+    bg2: '#5c2c16',
+    accent: '#f2b05e',
+    accent2: '#e86f4c',
+    text: '#fdf2e3',
+    muted: '#d8b798',
+    light: false,
+  },
 };
 
 export const RATIOS: Record<RatioId, { w: number; h: number; label: string; desc: string }> = {
@@ -406,14 +1124,28 @@ export const TEMPLATES: Array<{
   code: string;
   name: string;
   desc: string;
+  category?: 'classic' | 'christmas';
 }> = [
-  { id: 'vinyl', code: '01', name: '旋转黑胶', desc: '唱臂落针 · 唱片光影' },
-  { id: 'polaroid', code: '02', name: '拍立得胶片', desc: '复古相纸 · 漏光印戳' },
-  { id: 'magazine', code: '03', name: '乐评特刊', desc: '全幅大片 · 杂志刊头' },
-  { id: 'cassette', code: '04', name: '模拟磁带', desc: '双轮卷轴 · 铬带随身听' },
-  { id: 'cd', code: '05', name: '透明 CD 盒', desc: '亚克力壳 · 激光彩虹碟' },
-  { id: 'glass', code: '06', name: '磨砂画框', desc: '通透层叠 · 声波光晕' },
+  { id: 'vinyl', code: '01', name: '旋转黑胶', desc: '唱臂落针 · 唱片光影', category: 'classic' },
+  { id: 'polaroid', code: '02', name: '拍立得胶片', desc: '复古相纸 · 漏光印戳', category: 'classic' },
+  { id: 'magazine', code: '03', name: '乐评特刊', desc: '全幅大片 · 杂志刊头', category: 'classic' },
+  { id: 'cassette', code: '04', name: '模拟磁带', desc: '双轮卷轴 · 铬带随身听', category: 'classic' },
+  { id: 'cd', code: '05', name: '透明 CD 盒', desc: '亚克力壳 · 激光彩虹碟', category: 'classic' },
+  { id: 'glass', code: '06', name: '磨砂画框', desc: '通透层叠 · 声波光晕', category: 'classic' },
+  { id: 'xmas-royal', code: 'X1', name: '圣夜红金黑胶', desc: '丝绒红金 · 冬青星徽唱片', category: 'christmas' },
+  { id: 'xmas-nordic', code: 'X2', name: '北欧雪夜松林', desc: '冷杉剪影 · 实时漫天飘雪', category: 'christmas' },
+  { id: 'xmas-fireplace', code: 'X3', name: '壁炉拍立得', desc: '暖光相纸 · 2026圣诞邮戳', category: 'christmas' },
+  { id: 'xmas-snowglobe', code: 'X4', name: '水晶雪球唱片', desc: '立体玻璃球 · 雪花伴奏浮尘', category: 'christmas' },
+  { id: 'xmas-gazette', code: 'X5', name: '冬日特刊报头', desc: '复古报刊 · 圣诞红丝带标贴', category: 'christmas' },
+  { id: 'xmas-frost', code: 'X6', name: '冰晶极光 CD', desc: '六角霜花 · 冰蓝霓虹激光碟', category: 'christmas' },
 ];
+
+export const CHRISTMAS_TEMPLATES = TEMPLATES.filter((t) => t.category === 'christmas');
+export const CLASSIC_TEMPLATES = TEMPLATES.filter((t) => t.category !== 'christmas');
+
+export function isChristmasTemplate(id: TemplateId): boolean {
+  return id.startsWith('xmas-');
+}
 
 export const FONT_STYLES: Array<{
   id: FontStyleId;
