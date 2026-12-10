@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Library, Mic, Moon, Radio, SlidersHorizontal, Sun, Wand2 } from 'lucide-react';
+import { Library, Mic, Moon, Radio, SlidersHorizontal, Sparkles, Sun, Wand2 } from 'lucide-react';
 import { BrandMotionBadge } from './components/BrandMotionBadge';
 import type {
   AppTab,
@@ -38,6 +38,7 @@ import { ShareModal } from './components/ShareModal';
 import { SharedLandingView } from './components/SharedLandingView';
 import { RecognizeModal } from './components/RecognizeModal';
 import { AiVoiceStudioModal } from './components/AiVoiceStudioModal';
+import { CreatorView } from './creator/CreatorView';
 
 const DEFAULT_CONFIG: PosterConfig = {
   mode: 'dynamic',
@@ -351,6 +352,7 @@ export default function App() {
               { id: 'studio' as const, code: '01', label: '制片室' },
               { id: 'square' as const, code: '02', label: '唱片墙', count: posts.length },
               { id: 'library' as const, code: '03', label: '我的唱片架' },
+              { id: 'creator' as const, code: '04', label: 'Flow 创作台' },
             ].map((item) => {
               const active = activeTab === item.id;
               return (
@@ -541,15 +543,48 @@ export default function App() {
             onGoToStudio={() => setActiveTab('studio')}
           />
         )}
+        {activeTab === 'creator' && (
+          <CreatorView
+            authorName={profile.name}
+            onSendToStudio={(originalSong) => {
+              setSongs((prev) => [originalSong, ...prev.filter((s) => s.id !== originalSong.id)]);
+              handleSelectSong(originalSong, false);
+              setActiveTab('studio');
+              showToast(`已将原创曲目《${originalSong.title}》送入制片室`);
+            }}
+            showToast={showToast}
+          />
+        )}
       </main>
+
+      {/* DAVYLAB Brand System V2.0 — Restrained Secondary Endorsement */}
+      <footer
+        className="w-full max-w-7xl mx-auto px-4 sm:px-7 pt-2 pb-20 md:pb-6 flex items-center justify-between text-xs border-t"
+        style={{ borderColor: 'var(--line-subtle)', color: 'var(--ink-muted)' }}
+      >
+        <span className="truncate">音画 · SONIC ARCHIVE</span>
+        <span
+          className="inline-flex items-center gap-1.5 font-semibold tracking-wide shrink-0"
+          style={{ color: 'var(--ink-secondary)' }}
+        >
+          <span
+            className="inline-flex items-center justify-center w-4 h-4 rounded text-[9px] font-bold"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+          >
+            DL
+          </span>
+          <span>DAVYLAB 出品 · By DAVYLAB</span>
+        </span>
+      </footer>
 
       {/* Mobile Bottom Navigation */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--line-subtle)] bg-[var(--bg-header)] backdrop-blur-md px-4 py-2">
-        <div className="grid grid-cols-3 gap-2 max-w-md mx-auto">
+        <div className="grid grid-cols-4 gap-1.5 max-w-md mx-auto">
           {[
             { id: 'studio' as const, label: '制片室', icon: SlidersHorizontal },
             { id: 'square' as const, label: '唱片墙', icon: Radio },
             { id: 'library' as const, label: '唱片架', icon: Library },
+            { id: 'creator' as const, label: '创作台', icon: Sparkles },
           ].map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;

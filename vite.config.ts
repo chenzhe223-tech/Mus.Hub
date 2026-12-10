@@ -1,9 +1,110 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { handleAllApiRequests, type MusicApiEnv } from './shared/apiRouter';
+
+const DEFAULT_INBOX_DIR = 'D:\\DAVYLAB_Sync\\Inbox';
+const AUDIO_EXT_RE = /\.(mp3|wav|m4a|flac|ogg|aac)$/i;
+const AUDIO_MIME_MAP: Record<string, string> = {
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+  '.flac': 'audio/flac',
+  '.ogg': 'audio/ogg',
+  '.aac': 'audio/aac',
+};
+
+function handleLocalInboxRequest(req: IncomingMessage, res: ServerResponse): boolean {
+  if (!req.url || !req.url.startsWith('/api/local-inbox')) {
+    return false;
+  }
+
+  const inboxDir = process.env.DAVYLAB_INBOX_DIR || DEFAULT_INBOX_DIR;
+  const parsed = new URL(req.url, 'http://localhost');
+
+  if (parsed.pathname === '/api/local-inbox') {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      if (!fs.existsSync(inboxDir)) {
+        res.statusCode = 200;
+        res.end(JSON.stringify({ ok: true, inboxDir, exists: false, files: [] }));
+        return true;
+      }
+      const entries = fs.readdirSync(inboxDir, { withFileTypes: true });
+      const files = entries
+        .filter((d) => d.isFile() && AUDIO_EXT_RE.test(d.name))
+        .map((d) => {
+          const fullPath = path.join(inboxDir, d.name);
+          const stat = fs.statSync(fullPath);
+          return {
+            name: d.name,
+            size: stat.size,
+            mtimeMs: stat.mtimeMs,
+            url: `/api/local-inbox/file?name=${encodeURIComponent(d.name)}`,
+          };
+        })
+        .sort((a, b) => b.mtimeMs - a.mtimeMs);
+
+      res.statusCode = 200;
+      res.end(JSON.stringify({ ok: true, inboxDir, exists: true, files }));
+    } catch (err) {
+      res.statusCode = 500;
+      res.end(JSON.stringify({ ok: false, inboxDir, error: String(err), files: [] }));
+    }
+    return true;
+  }
+
+  if (parsed.pathname === '/api/local-inbox/file') {
+    const fileName = parsed.searchParams.get('name') || '';
+    const safeName = path.basename(fileName);
+    if (!safeName || safeName !== fileName || !AUDIO_EXT_RE.test(safeName)) {
+      res.statusCode = 400;
+      res.end('Invalid audio file name');
+      return true;
+    }
+
+    const fullPath = path.join(inboxDir, safeName);
+    if (!fs.existsSync(fullPath)) {
+      res.statusCode = 404;
+      res.end('File not found');
+      return true;
+    }
+
+    const stat = fs.statSync(fullPath);
+    const ext = path.extname(safeName).toLowerCase();
+    const mime = AUDIO_MIME_MAP[ext] || 'application/octet-stream';
+    const range = req.headers.range;
+
+    if (range) {
+      const match = /bytes=(\d+)-(\d*)/.exec(range);
+      const start = match ? parseInt(match[1], 10) : 0;
+      const end = match && match[2] ? parseInt(match[2], 10) : stat.size - 1;
+      const clampedEnd = Math.min(end, stat.size - 1);
+      const chunkSize = clampedEnd - start + 1;
+
+      res.statusCode = 206;
+      res.setHeader('Content-Range', `bytes ${start}-${clampedEnd}/${stat.size}`);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Content-Length', String(chunkSize));
+      res.setHeader('Content-Type', mime);
+      fs.createReadStream(fullPath, { start, end: clampedEnd }).pipe(res);
+    } else {
+      res.statusCode = 200;
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Content-Length', String(stat.size));
+      res.setHeader('Content-Type', mime);
+      fs.createReadStream(fullPath).pipe(res);
+    }
+    return true;
+  }
+
+  return false;
+}
 
 async function readNodeRequestBody(req: IncomingMessage): Promise<Uint8Array | undefined> {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
@@ -27,6 +128,10 @@ function sonicLocalApiPlugin(): Plugin {
     middlewares.use(async (req, res, next) => {
       if (!req.url || !req.url.startsWith('/api/')) {
         next();
+        return;
+      }
+
+      if (handleLocalInboxRequest(req, res)) {
         return;
       }
 

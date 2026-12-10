@@ -172,4 +172,4 @@ export interface DraftItem {
   savedAt: number;
 }
 
-export type AppTab = 'studio' | 'square' | 'library';
+export type AppTab = 'studio' | 'square' | 'library' | 'creator';

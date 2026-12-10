@@ -1,0 +1,2269 @@
+diff --git a/src/App.tsx b/src/App.tsx
+index 64c9ae0..7824f42 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,5 +1,5 @@
+ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+-import { Library, Mic, Moon, Radio, SlidersHorizontal, Sun, Wand2 } from 'lucide-react';
++import { Library, Mic, Moon, Radio, SlidersHorizontal, Sparkles, Sun, Wand2 } from 'lucide-react';
+ import { BrandMotionBadge } from './components/BrandMotionBadge';
+ import type {
+   AppTab,
+@@ -38,6 +38,7 @@ import { ShareModal } from './components/ShareModal';
+ import { SharedLandingView } from './components/SharedLandingView';
+ import { RecognizeModal } from './components/RecognizeModal';
+ import { AiVoiceStudioModal } from './components/AiVoiceStudioModal';
++import { CreatorView } from './creator/CreatorView';
+ 
+ const DEFAULT_CONFIG: PosterConfig = {
+   mode: 'dynamic',
+@@ -351,6 +352,7 @@ export default function App() {
+               { id: 'studio' as const, code: '01', label: '制片室' },
+               { id: 'square' as const, code: '02', label: '唱片墙', count: posts.length },
+               { id: 'library' as const, code: '03', label: '我的唱片架' },
++              { id: 'creator' as const, code: '04', label: 'Flow 创作台' },
+             ].map((item) => {
+               const active = activeTab === item.id;
+               return (
+@@ -541,15 +543,28 @@ export default function App() {
+             onGoToStudio={() => setActiveTab('studio')}
+           />
+         )}
++        {activeTab === 'creator' && (
++          <CreatorView
++            authorName={profile.name}
++            onSendToStudio={(originalSong) => {
++              setSongs((prev) => [originalSong, ...prev.filter((s) => s.id !== originalSong.id)]);
++              handleSelectSong(originalSong, false);
++              setActiveTab('studio');
++              showToast(`已将原创曲目《${originalSong.title}》送入制片室`);
++            }}
++            showToast={showToast}
++          />
++        )}
+       </main>
+ 
+       {/* Mobile Bottom Navigation */}
+       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--line-subtle)] bg-[var(--bg-header)] backdrop-blur-md px-4 py-2">
+-        <div className="grid grid-cols-3 gap-2 max-w-md mx-auto">
++        <div className="grid grid-cols-4 gap-1.5 max-w-md mx-auto">
+           {[
+             { id: 'studio' as const, label: '制片室', icon: SlidersHorizontal },
+             { id: 'square' as const, label: '唱片墙', icon: Radio },
+             { id: 'library' as const, label: '唱片架', icon: Library },
++            { id: 'creator' as const, label: '创作台', icon: Sparkles },
+           ].map((item) => {
+             const Icon = item.icon;
+             const active = activeTab === item.id;
+diff --git a/src/creator/CreatorView.tsx b/src/creator/CreatorView.tsx
+new file mode 100644
+index 0000000..a1b0691
+--- /dev/null
++++ b/src/creator/CreatorView.tsx
+@@ -0,0 +1,1361 @@
++import React, { useEffect, useMemo, useRef, useState } from 'react';
++import {
++  Check,
++  Copy,
++  Disc3,
++  Download,
++  Film,
++  Flame,
++  Layers,
++  Music2,
++  Pause,
++  Play,
++  Plus,
++  Scissors,
++  Sparkles,
++  Star,
++  Trash2,
++  Upload,
++  Video,
++  Wand2,
++} from 'lucide-react';
++import type { Song } from '../types';
++import {
++  MUSIC_STYLE_PRESETS,
++  PRODUCER_QUICK_COMMANDS,
++  buildLyriaPrompt,
++  buildPlatformCopyPacks,
++  buildVeoStoryboard,
++  formatMmSs,
++} from './presets';
++import {
++  getDaysUntilMonthReset,
++  loadCreatorProject,
++  loadCreditLedger,
++  saveCreatorProject,
++  saveCreditLedger,
++} from './storage';
++import type {
++  AudioTake,
++  CreatorProject,
++  FlowCreditLedger,
++  MtvProductionStrategy,
++  PlatformId,
++  ReleaseMode,
++} from './types';
++
++interface CreatorViewProps {
++  authorName: string;
++  onSendToStudio: (song: Song) => void;
++  showToast: (msg: string) => void;
++}
++
++function downloadTextFile(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
++  const blob = new Blob([content], { type: mime });
++  const url = URL.createObjectURL(blob);
++  const a = document.createElement('a');
++  a.href = url;
++  a.download = filename;
++  document.body.appendChild(a);
++  a.click();
++  document.body.removeChild(a);
++  setTimeout(() => URL.revokeObjectURL(url), 1000);
++}
++
++function extractFirstLyricLine(lyrics: string): string {
++  const lines = lyrics
++    .split('\n')
++    .map((l) => l.trim())
++    .filter((l) => l && !l.startsWith('[') && !l.startsWith('('));
++  return lines[0] || '把这段旋律留给你。';
++}
++
++export const CreatorView: React.FC<CreatorViewProps> = ({
++  authorName,
++  onSendToStudio,
++  showToast,
++}) => {
++  const [ledger, setLedger] = useState<FlowCreditLedger>(() => loadCreditLedger());
++  const [project, setProject] = useState<CreatorProject>(() => loadCreatorProject());
++  const [takes, setTakes] = useState<AudioTake[]>([]);
++  const [playingTakeId, setPlayingTakeId] = useState<string | null>(null);
++  const [copiedId, setCopiedId] = useState<string | null>(null);
++  const audioRef = useRef<HTMLAudioElement | null>(null);
++  const audioInputRef = useRef<HTMLInputElement | null>(null);
++
++  useEffect(() => {
++    saveCreditLedger(ledger);
++  }, [ledger]);
++
++  useEffect(() => {
++    saveCreatorProject(project);
++  }, [project]);
++
++  useEffect(() => {
++    return () => {
++      if (audioRef.current) {
++        audioRef.current.pause();
++        audioRef.current = null;
++      }
++    };
++  }, []);
++
++  const activePreset = useMemo(
++    () =>
++      MUSIC_STYLE_PRESETS.find((p) => p.id === project.stylePresetId) || MUSIC_STYLE_PRESETS[0],
++    [project.stylePresetId]
++  );
++
++  const selectedTake = useMemo(
++    () => takes.find((t) => t.isSelected) || takes[0] || null,
++    [takes]
++  );
++
++  const platformPacks = useMemo(
++    () =>
++      buildPlatformCopyPacks(
++        project.title,
++        project.artistName || authorName,
++        activePreset,
++        project.themeKeywords,
++        project.highlightStartSec,
++        project.highlightDurationSec
++      ),
++    [
++      project.title,
++      project.artistName,
++      authorName,
++      activePreset,
++      project.themeKeywords,
++      project.highlightStartSec,
++      project.highlightDurationSec,
++    ]
++  );
++
++  const activePlatformPack = useMemo(
++    () =>
++      platformPacks.find((p) => p.platform === project.activePlatformPreview) ||
++      platformPacks[0],
++    [platformPacks, project.activePlatformPreview]
++  );
++
++  const remainingCredits = Math.max(0, ledger.monthlyLimit - ledger.usedCredits);
++  const creditPercent = Math.min(100, Math.round((remainingCredits / ledger.monthlyLimit) * 100));
++  const estSongsLeft = Math.floor(remainingCredits / 5);
++  const daysLeft = getDaysUntilMonthReset();
++
++  const handleCopy = async (text: string, key: string, toastMsg = '已复制到剪贴板') => {
++    try {
++      await navigator.clipboard.writeText(text);
++      setCopiedId(key);
++      showToast(toastMsg);
++      setTimeout(() => setCopiedId((prev) => (prev === key ? null : prev)), 1600);
++    } catch {
++      showToast('复制失败，请手动全选复制');
++    }
++  };
++
++  const handleSelectPreset = (presetId: string) => {
++    const preset = MUSIC_STYLE_PRESETS.find((p) => p.id === presetId);
++    if (!preset) return;
++    setProject((prev) => ({
++      ...prev,
++      stylePresetId: preset.id,
++      bpm: preset.bpm,
++      stylePrompt: buildLyriaPrompt(preset, prev.themeKeywords, preset.bpm),
++      lyrics: preset.defaultLyricStructure,
++      shots: buildVeoStoryboard(preset, prev.mtvStrategy, prev.themeKeywords, prev.title),
++    }));
++    showToast(`已切换曲风配方：${preset.name}`);
++  };
++
++  const handleRebuildPrompts = () => {
++    setProject((prev) => ({
++      ...prev,
++      stylePrompt: buildLyriaPrompt(activePreset, prev.themeKeywords, prev.bpm),
++      shots: buildVeoStoryboard(activePreset, prev.mtvStrategy, prev.themeKeywords, prev.title),
++    }));
++    showToast('已按最新关键词与 BPM 更新 Lyria 与 Veo 提示词');
++  };
++
++  const handleLogCredits = (deltaCredits: number, deltaSongs: number) => {
++    setLedger((prev) => ({
++      ...prev,
++      usedCredits: Math.min(prev.monthlyLimit, Math.max(0, prev.usedCredits + deltaCredits)),
++      songsGenerated: Math.max(0, prev.songsGenerated + deltaSongs),
++    }));
++    showToast(`已记录消耗 ${deltaCredits} 积分（+${deltaSongs} 首）`);
++  };
++
++  const handleImportAudioTakes = (files: FileList | null) => {
++    if (!files || files.length === 0) return;
++    const incoming = Array.from(files).slice(0, 12 - takes.length);
++    if (incoming.length === 0) {
++      showToast('最多同时对比 12 个并发版本');
++      return;
++    }
++
++    incoming.forEach((file, idx) => {
++      const objectUrl = URL.createObjectURL(file);
++      const probeAudio = new Audio(objectUrl);
++      probeAudio.addEventListener('loadedmetadata', () => {
++        const dur = Number.isFinite(probeAudio.duration) ? Math.round(probeAudio.duration) : 180;
++        const newTake: AudioTake = {
++          id: `take_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
++          name: `Take ${takes.length + idx + 1}`,
++          fileName: file.name,
++          objectUrl,
++          durationSec: dur,
++          rating: 0,
++          note: '',
++          isSelected: takes.length === 0 && idx === 0,
++        };
++        setTakes((prev) => [...prev, newTake]);
++      });
++    });
++    showToast(`正在导入 ${incoming.length} 个音频版本...`);
++  };
++
++  const handleTogglePlayTake = (take: AudioTake) => {
++    if (playingTakeId === take.id && audioRef.current) {
++      audioRef.current.pause();
++      setPlayingTakeId(null);
++      return;
++    }
++    if (audioRef.current) {
++      audioRef.current.pause();
++    }
++    const audio = new Audio(take.objectUrl);
++    audio.onended = () => setPlayingTakeId(null);
++    audioRef.current = audio;
++    audio.play().catch(() => showToast('无法播放该音频文件'));
++    setPlayingTakeId(take.id);
++  };
++
++  const handlePlayHighlight = () => {
++    if (!selectedTake) {
++      showToast('请先在 Step 2 导入至少一个 WAV / MP3 音频版本');
++      return;
++    }
++    if (audioRef.current) {
++      audioRef.current.pause();
++    }
++    const audio = new Audio(selectedTake.objectUrl);
++    audio.currentTime = Math.min(project.highlightStartSec, Math.max(0, selectedTake.durationSec - 5));
++    audio.ontimeupdate = () => {
++      if (audio.currentTime >= project.highlightStartSec + project.highlightDurationSec) {
++        audio.pause();
++        setPlayingTakeId(null);
++      }
++    };
++    audio.onended = () => setPlayingTakeId(null);
++    audioRef.current = audio;
++    audio.play().catch(() => showToast('试听失败'));
++    setPlayingTakeId(selectedTake.id);
++    showToast(
++      `正在试听高潮切片 ${formatMmSs(project.highlightStartSec)} - ${formatMmSs(
++        project.highlightStartSec + project.highlightDurationSec
++      )}`
++    );
++  };
++
++  const handleSelectMasterTake = (id: string) => {
++    setTakes((prev) => prev.map((t) => ({ ...t, isSelected: t.id === id })));
++    showToast('已设为定稿母带版本');
++  };
++
++  const handleRateTake = (id: string, rating: number) => {
++    setTakes((prev) => prev.map((t) => (t.id === id ? { ...t, rating } : t)));
++  };
++
++  const handleRemoveTake = (id: string) => {
++    if (playingTakeId === id && audioRef.current) {
++      audioRef.current.pause();
++      setPlayingTakeId(null);
++    }
++    setTakes((prev) => {
++      const target = prev.find((t) => t.id === id);
++      if (target) URL.revokeObjectURL(target.objectUrl);
++      const next = prev.filter((t) => t.id !== id);
++      if (next.length > 0 && !next.some((t) => t.isSelected)) {
++        next[0].isSelected = true;
++      }
++      return next;
++    });
++  };
++
++  const handleChangeReleaseMode = (mode: ReleaseMode) => {
++    setProject((prev) => ({ ...prev, releaseMode: mode }));
++  };
++
++  const handleChangeMtvStrategy = (strategy: MtvProductionStrategy) => {
++    setProject((prev) => ({
++      ...prev,
++      mtvStrategy: strategy,
++      shots: buildVeoStoryboard(activePreset, strategy, prev.themeKeywords, prev.title),
++    }));
++  };
++
++  const handleAttachShotVideo = (shotId: string, files: FileList | null) => {
++    if (!files || files.length === 0) return;
++    const file = files[0];
++    const url = URL.createObjectURL(file);
++    setProject((prev) => ({
++      ...prev,
++      shots: prev.shots.map((s) =>
++        s.id === shotId ? { ...s, clipFileName: file.name, clipObjectUrl: url } : s
++      ),
++    }));
++    showToast(`已挂载分镜视频：${file.name}`);
++  };
++
++  const handleSendToPosterStudio = () => {
++    const dur = selectedTake ? formatMmSs(selectedTake.durationSec) : '03:00';
++    const originalSong: Song = {
++      id: `flow_${project.id}`,
++      title: project.title.trim() || '未命名原创单曲',
++      artist: project.artistName.trim() || authorName || 'DAVYLAB',
++      album: `${activePreset.name} · Flow Studio`,
++      duration: dur,
++      cover: '',
++      lyric: extractFirstLyricLine(project.lyrics),
++      previewUrl: selectedTake?.objectUrl || null,
++      bpm: project.bpm,
++      source: 'local',
++      isAiOriginal: true,
++    };
++    onSendToStudio(originalSong);
++  };
++
++  const handleExportProjectBundle = () => {
++    const safeSlug = (project.title || 'sonic-project')
++      .replace(/[^\w\u4e00-\u9fa5-]+/g, '-')
++      .slice(0, 40);
++    const payload = {
++      schema: 'sonic-creator-mtv-v1',
++      exportedAt: new Date().toISOString(),
++      brandEndorsement: 'By DAVYLAB',
++      releaseMode: project.releaseMode,
++      mtvStrategy: project.mtvStrategy,
++      song: {
++        title: project.title,
++        artist: project.artistName || authorName,
++        stylePreset: activePreset.name,
++        bpm: project.bpm,
++        stylePrompt: project.stylePrompt,
++        lyrics: project.lyrics,
++        masterAudioFile: selectedTake?.fileName || null,
++        durationSec: selectedTake?.durationSec || 180,
++      },
++      highlightSlice: {
++        startSec: project.highlightStartSec,
++        durationSec: project.highlightDurationSec,
++      },
++      veoShots: project.shots.map((s) => ({
++        id: s.id,
++        section: s.section,
++        durationSec: s.durationSec,
++        prompt: s.prompt,
++        clipFileName: s.clipFileName || null,
++      })),
++      platforms: platformPacks,
++    };
++    downloadTextFile(
++      `mtv-project-${safeSlug}.json`,
++      JSON.stringify(payload, null, 2),
++      'application/json;charset=utf-8'
++    );
++    showToast('已导出工程包，可直接配合 studio-render/core/render-mtv.mjs 批量出片');
++  };
++
++  const handleExportAllPlatformCopy = () => {
++    const content = platformPacks
++      .map(
++        (p) =>
++          `=== ${p.label} [${p.ratio}] ===\n标题: ${p.title}\n\n${p.caption}\n\n标签: ${p.hashtags.join(' ')}\n`
++      )
++      .join('\n----------------------------------------\n\n');
++    downloadTextFile(`${project.title || 'song'}-platforms-copy.txt`, content);
++    showToast('已下载 5 平台发布文案包');
++  };
++
++  return (
++    <div className="space-y-6 pb-20 sm:pb-8">
++      {/* 1. Top Flow Music Plus 10,000 Credits Ledger */}
++      <section
++        className="rounded-2xl p-4 sm:p-5 border"
++        style={{
++          backgroundColor: 'var(--bg-panel)',
++          borderColor: 'var(--line-strong)',
++          boxShadow: 'var(--stage-shadow)',
++        }}
++      >
++        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
++          <div className="space-y-1">
++            <div className="flex items-center gap-2">
++              <span
++                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide"
++                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
++              >
++                <Sparkles className="w-3 h-3" />
++                FLOW MUSIC PLUS · 个人音画总控台
++              </span>
++              <span className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
++                距月底清零还剩 {daysLeft} 天
++              </span>
++            </div>
++            <h2 className="text-lg sm:text-xl font-bold tracking-tight" style={{ color: 'var(--ink-primary)' }}>
++              {project.title || '未命名音乐项目'}
++              <span className="ml-2 text-xs font-normal" style={{ color: 'var(--ink-secondary)' }}>
++                {project.releaseMode === 'audio-only' ? '纯音乐作品模式（0 视频积分）' : 'Flow 视频 MTV 联动模式'}
++              </span>
++            </h2>
++          </div>
++
++          <div className="flex flex-wrap items-center gap-3">
++            <div
++              className="rounded-xl px-3.5 py-2 border min-w-[230px]"
++              style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--line-subtle)' }}
++            >
++              <div className="flex items-center justify-between text-xs mb-1.5">
++                <span style={{ color: 'var(--ink-secondary)' }}>本月积分池</span>
++                <span className="font-mono font-semibold" style={{ color: 'var(--ink-primary)' }}>
++                  {remainingCredits.toLocaleString()} / {ledger.monthlyLimit.toLocaleString()}
++                </span>
++              </div>
++              <div
++                className="w-full h-1.5 rounded-full overflow-hidden"
++                style={{ backgroundColor: 'var(--line-subtle)' }}
++              >
++                <div
++                  className="h-full rounded-full transition-all duration-300"
++                  style={{ width: `${creditPercent}%`, backgroundColor: 'var(--accent)' }}
++                />
++              </div>
++              <div className="flex items-center justify-between text-[10px] mt-1" style={{ color: 'var(--ink-muted)' }}>
++                <span>约可再生成 {estSongsLeft.toLocaleString()} 首</span>
++                <span>本月已记 {ledger.songsGenerated} 首</span>
++              </div>
++            </div>
++
++            <div className="flex items-center gap-1.5">
++              <button
++                type="button"
++                onClick={() => handleLogCredits(5, 1)}
++                className="px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors"
++                style={{
++                  backgroundColor: 'var(--bg-elevated)',
++                  borderColor: 'var(--line-subtle)',
++                  color: 'var(--ink-primary)',
++                }}
++              >
++                +1 首 (-5)
++              </button>
++              <button
++                type="button"
++                onClick={() => handleLogCredits(20, 4)}
++                className="px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors"
++                style={{
++                  backgroundColor: 'var(--bg-elevated)',
++                  borderColor: 'var(--line-subtle)',
++                  color: 'var(--ink-primary)',
++                }}
++              >
++                +4 并发 (-20)
++              </button>
++            </div>
++          </div>
++        </div>
++      </section>
++
++      {/* 2. Step 1 & Step 2 Grid */}
++      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
++        {/* Left: Step 1 Music Planning & Lyria 3.5 */}
++        <section
++          className="xl:col-span-7 rounded-2xl p-5 border space-y-5"
++          style={{
++            backgroundColor: 'var(--bg-panel)',
++            borderColor: 'var(--line-subtle)',
++          }}
++        >
++          <div className="flex items-center justify-between">
++            <div className="flex items-center gap-2">
++              <span
++                className="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center"
++                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
++              >
++                1
++              </span>
++              <h3 className="text-base font-semibold" style={{ color: 'var(--ink-primary)' }}>
++                音乐企划与 Lyria 3.5 提示词工坊
++              </h3>
++            </div>
++            <a
++              href="https://www.flowmusic.app/"
++              target="_blank"
++              rel="noreferrer"
++              className="text-xs underline underline-offset-4"
++              style={{ color: 'var(--accent)' }}
++            >
++              打开 Flow Music ↗
++            </a>
++          </div>
++
++          {/* Preset Chips */}
++          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
++            {MUSIC_STYLE_PRESETS.map((preset) => {
++              const active = preset.id === project.stylePresetId;
++              return (
++                <button
++                  key={preset.id}
++                  type="button"
++                  onClick={() => handleSelectPreset(preset.id)}
++                  className="text-left p-2.5 rounded-xl border transition-all cursor-pointer"
++                  style={{
++                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-inset)',
++                    borderColor: active ? 'var(--accent-border)' : 'var(--line-subtle)',
++                  }}
++                >
++                  <div className="flex items-center justify-between gap-1">
++                    <span className="text-xs font-semibold truncate" style={{ color: 'var(--ink-primary)' }}>
++                      {preset.name}
++                    </span>
++                    <span
++                      className="text-[10px] px-1.5 py-0.5 rounded"
++                      style={{ backgroundColor: 'var(--bg-elevated)', color: 'var(--ink-secondary)' }}
++                    >
++                      {preset.bpm}
++                    </span>
++                  </div>
++                  <p className="text-[11px] mt-1 truncate" style={{ color: 'var(--ink-muted)' }}>
++                    {preset.mood}
++                  </p>
++                </button>
++              );
++            })}
++          </div>
++
++          {/* Song Meta Inputs */}
++          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
++            <div>
++              <label className="block text-[11px] mb-1" style={{ color: 'var(--ink-secondary)' }}>
++                歌曲名称
++              </label>
++              <input
++                type="text"
++                value={project.title}
++                onChange={(e) => setProject((p) => ({ ...p, title: e.target.value }))}
++                className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
++                style={{
++                  backgroundColor: 'var(--bg-inset)',
++                  borderColor: 'var(--line-subtle)',
++                  color: 'var(--ink-primary)',
++                }}
++              />
++            </div>
++            <div>
++              <label className="block text-[11px] mb-1" style={{ color: 'var(--ink-secondary)' }}>
++                艺人 / 厂牌署名
++              </label>
++              <input
++                type="text"
++                value={project.artistName}
++                onChange={(e) => setProject((p) => ({ ...p, artistName: e.target.value }))}
++                className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
++                style={{
++                  backgroundColor: 'var(--bg-inset)',
++                  borderColor: 'var(--line-subtle)',
++                  color: 'var(--ink-primary)',
++                }}
++              />
++            </div>
++            <div>
++              <label className="block text-[11px] mb-1" style={{ color: 'var(--ink-secondary)' }}>
++                节奏速度：{project.bpm} BPM
++              </label>
++              <input
++                type="range"
++                min={60}
++                max={145}
++                value={project.bpm}
++                onChange={(e) => setProject((p) => ({ ...p, bpm: Number(e.target.value) }))}
++                className="w-full accent-[var(--accent)] mt-2"
++              />
++            </div>
++          </div>
++
++          <div>
++            <div className="flex items-center justify-between mb-1">
++              <label className="text-[11px]" style={{ color: 'var(--ink-secondary)' }}>
++                灵感关键词 / 画面意象（点击右侧按钮同步刷新提示词与分镜）
++              </label>
++              <button
++                type="button"
++                onClick={handleRebuildPrompts}
++                className="inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer"
++                style={{ color: 'var(--accent)' }}
++              >
++                <Wand2 className="w-3 h-3" />
++                同步刷新 Prompt
++              </button>
++            </div>
++            <input
++              type="text"
++              value={project.themeKeywords}
++              onChange={(e) => setProject((p) => ({ ...p, themeKeywords: e.target.value }))}
++              placeholder="例如：下雨傍晚、便利店暖光、独自撑伞往前走"
++              className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
++              style={{
++                backgroundColor: 'var(--bg-inset)',
++                borderColor: 'var(--line-subtle)',
++                color: 'var(--ink-primary)',
++              }}
++            />
++          </div>
++
++          {/* Style Prompt Box */}
++          <div>
++            <div className="flex items-center justify-between mb-1">
++              <label className="text-[11px] font-medium" style={{ color: 'var(--ink-secondary)' }}>
++                Lyria 3.5 英文风格提示词（直接贴入 Flow Music）
++              </label>
++              <button
++                type="button"
++                onClick={() => handleCopy(project.stylePrompt, 'style-prompt', '已复制 Style Prompt')}
++                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer"
++                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
++              >
++                {copiedId === 'style-prompt' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
++                复制 Prompt
++              </button>
++            </div>
++            <textarea
++              rows={3}
++              value={project.stylePrompt}
++              onChange={(e) => setProject((p) => ({ ...p, stylePrompt: e.target.value }))}
++              className="w-full px-3 py-2 rounded-xl border text-xs font-mono leading-relaxed outline-none"
++              style={{
++                backgroundColor: 'var(--bg-inset)',
++                borderColor: 'var(--line-subtle)',
++                color: 'var(--ink-primary)',
++              }}
++            />
++          </div>
++
++          {/* Lyrics Box */}
++          <div>
++            <div className="flex items-center justify-between mb-1">
++              <label className="text-[11px] font-medium" style={{ color: 'var(--ink-secondary)' }}>
++                结构化歌词 / 段落标签（纯音乐可留空或保留 [Instrumental]）
++              </label>
++              <button
++                type="button"
++                onClick={() => handleCopy(project.lyrics, 'lyrics', '已复制歌词')}
++                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer"
++                style={{ backgroundColor: 'var(--bg-elevated)', color: 'var(--ink-primary)' }}
++              >
++                {copiedId === 'lyrics' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
++                复制歌词
++              </button>
++            </div>
++            <textarea
++              rows={6}
++              value={project.lyrics}
++              onChange={(e) => setProject((p) => ({ ...p, lyrics: e.target.value }))}
++              className="w-full px-3 py-2 rounded-xl border text-xs leading-relaxed outline-none"
++              style={{
++                backgroundColor: 'var(--bg-inset)',
++                borderColor: 'var(--line-subtle)',
++                color: 'var(--ink-primary)',
++              }}
++            />
++          </div>
++
++          {/* Producer Quick Instructions */}
++          <div>
++            <p className="text-[11px] mb-1.5" style={{ color: 'var(--ink-muted)' }}>
++              AI Producer 常用微调指令（点击即复制）：
++            </p>
++            <div className="flex flex-wrap gap-1.5">
++              {PRODUCER_QUICK_COMMANDS.map((item) => (
++                <button
++                  key={item.label}
++                  type="button"
++                  onClick={() => handleCopy(item.command, `cmd-${item.label}`, `已复制指令：${item.label}`)}
++                  className="px-2.5 py-1 rounded-full text-[11px] border cursor-pointer transition-colors"
++                  style={{
++                    backgroundColor: 'var(--bg-inset)',
++                    borderColor: 'var(--line-subtle)',
++                    color: 'var(--ink-secondary)',
++                  }}
++                >
++                  {copiedId === `cmd-${item.label}` ? '✓ ' : '+ '}
++                  {item.label}
++                </button>
++              ))}
++            </div>
++          </div>
++        </section>
++
++        {/* Right: Step 2 Multi-Take Blind Compare & Highlight Slicer */}
++        <section
++          className="xl:col-span-5 rounded-2xl p-5 border flex flex-col justify-between space-y-5"
++          style={{
++            backgroundColor: 'var(--bg-panel)',
++            borderColor: 'var(--line-subtle)',
++          }}
++        >
++          <div className="space-y-4">
++            <div className="flex items-center justify-between">
++              <div className="flex items-center gap-2">
++                <span
++                  className="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center"
++                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
++                >
++                  2
++                </span>
++                <h3 className="text-base font-semibold" style={{ color: 'var(--ink-primary)' }}>
++                  12 并发多版本盲听与高潮切片
++                </h3>
++              </div>
++              <button
++                type="button"
++                onClick={() => audioInputRef.current?.click()}
++                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
++                style={{ backgroundColor: 'var(--btn-primary-bg)', color: 'var(--btn-primary-ink)' }}
++              >
++                <Upload className="w-3.5 h-3.5" />
++                导入 WAV / MP3
++              </button>
++              <input
++                ref={audioInputRef}
++                type="file"
++                accept="audio/*"
++                multiple
++                className="hidden"
++                onChange={(e) => handleImportAudioTakes(e.target.files)}
++              />
++            </div>
++
++            {takes.length === 0 ? (
++              <div
++                onClick={() => audioInputRef.current?.click()}
++                className="rounded-xl border border-dashed p-6 text-center cursor-pointer transition-colors"
++                style={{ borderColor: 'var(--line-strong)', backgroundColor: 'var(--bg-inset)' }}
++              >
++                <Music2 className="w-8 h-8 mx-auto mb-2 opacity-60" style={{ color: 'var(--accent)' }} />
++                <p className="text-xs font-medium" style={{ color: 'var(--ink-primary)' }}>
++                  从 Flow Music 下载 2–12 个并发版本后，点击批量拖入试听对比
++                </p>
++                <p className="text-[11px] mt-1" style={{ color: 'var(--ink-muted)' }}>
++                  支持 WAV / MP3 / M4A，纯本地解析播放，不上传服务器
++                </p>
++              </div>
++            ) : (
++              <div className="space-y-2 max-h-[290px] overflow-y-auto pr-1">
++                {takes.map((take) => {
++                  const isPlayingThis = playingTakeId === take.id;
++                  return (
++                    <div
++                      key={take.id}
++                      className="rounded-xl p-2.5 border flex items-center justify-between gap-2"
++                      style={{
++                        backgroundColor: take.isSelected ? 'var(--accent-soft)' : 'var(--bg-inset)',
++                        borderColor: take.isSelected ? 'var(--accent-border)' : 'var(--line-subtle)',
++                      }}
++                    >
++                      <div className="flex items-center gap-2.5 min-w-0">
++                        <button
++                          type="button"
++                          onClick={() => handleTogglePlayTake(take)}
++                          className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
++                          style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
++                        >
++                          {isPlayingThis ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
++                        </button>
++                        <div className="min-w-0">
++                          <div className="flex items-center gap-1.5">
++                            <span className="text-xs font-semibold truncate" style={{ color: 'var(--ink-primary)' }}>
++                              {take.fileName}
++                            </span>
++                            <span className="text-[10px] font-mono" style={{ color: 'var(--ink-muted)' }}>
++                              {formatMmSs(take.durationSec)}
++                            </span>
++                          </div>
++                          <div className="flex items-center gap-1 mt-1">
++                            {[1, 2, 3, 4, 5].map((star) => (
++                              <button
++                                key={star}
++                                type="button"
++                                onClick={() => handleRateTake(take.id, star)}
++                                className="cursor-pointer"
++                              >
++                                <Star
++                                  className="w-3 h-3"
++                                  style={{
++                                    color: star <= take.rating ? 'var(--accent)' : 'var(--ink-muted)',
++                                    fill: star <= take.rating ? 'var(--accent)' : 'transparent',
++                                  }}
++                                />
++                              </button>
++                            ))}
++                          </div>
++                        </div>
++                      </div>
++
++                      <div className="flex items-center gap-1.5 shrink-0">
++                        <button
++                          type="button"
++                          onClick={() => handleSelectMasterTake(take.id)}
++                          className="px-2 py-1 rounded-lg text-[11px] font-medium cursor-pointer"
++                          style={{
++                            backgroundColor: take.isSelected ? 'var(--accent)' : 'var(--bg-elevated)',
++                            color: take.isSelected ? 'var(--accent-ink)' : 'var(--ink-primary)',
++                          }}
++                        >
++                          {take.isSelected ? '已定稿' : '选为母带'}
++                        </button>
++                        <button
++                          type="button"
++                          onClick={() => handleRemoveTake(take.id)}
++                          className="p-1 rounded-lg opacity-70 hover:opacity-100 cursor-pointer"
++                          style={{ color: 'var(--ink-muted)' }}
++                        >
++                          <Trash2 className="w-3.5 h-3.5" />
++                        </button>
++                      </div>
++                    </div>
++                  );
++                })}
++              </div>
++            )}
++          </div>
++
++          {/* Highlight Slicer */}
++          <div
++            className="rounded-xl p-3.5 border space-y-3"
++            style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--line-subtle)' }}
++          >
++            <div className="flex items-center justify-between">
++              <div className="flex items-center gap-1.5">
++                <Scissors className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
++                <span className="text-xs font-semibold" style={{ color: 'var(--ink-primary)' }}>
++                  短视频高潮切片区间（抖音 / 视频号 / TikTok）
++                </span>
++              </div>
++              <span className="text-xs font-mono font-semibold" style={{ color: 'var(--accent)' }}>
++                {formatMmSs(project.highlightStartSec)} –{' '}
++                {formatMmSs(project.highlightStartSec + project.highlightDurationSec)}
++              </span>
++            </div>
++
++            <div className="grid grid-cols-2 gap-3">
++              <div>
++                <label className="block text-[10px] mb-1" style={{ color: 'var(--ink-muted)' }}>
++                  切片起点：{project.highlightStartSec} 秒
++                </label>
++                <input
++                  type="range"
++                  min={0}
++                  max={Math.max(120, (selectedTake?.durationSec || 180) - 15)}
++                  value={project.highlightStartSec}
++                  onChange={(e) =>
++                    setProject((p) => ({ ...p, highlightStartSec: Number(e.target.value) }))
++                  }
++                  className="w-full accent-[var(--accent)]"
++                />
++              </div>
++              <div>
++                <label className="block text-[10px] mb-1" style={{ color: 'var(--ink-muted)' }}>
++                  切片时长：{project.highlightDurationSec} 秒
++                </label>
++                <input
++                  type="range"
++                  min={15}
++                  max={60}
++                  step={5}
++                  value={project.highlightDurationSec}
++                  onChange={(e) =>
++                    setProject((p) => ({ ...p, highlightDurationSec: Number(e.target.value) }))
++                  }
++                  className="w-full accent-[var(--accent)]"
++                />
++              </div>
++            </div>
++
++            <button
++              type="button"
++              onClick={handlePlayHighlight}
++              className="w-full py-2 rounded-lg text-xs font-medium border flex items-center justify-center gap-1.5 cursor-pointer"
++              style={{
++                backgroundColor: 'var(--bg-elevated)',
++                borderColor: 'var(--line-subtle)',
++                color: 'var(--ink-primary)',
++              }}
++            >
++              <Play className="w-3.5 h-3.5" />
++              试听高潮切片片段
++            </button>
++          </div>
++        </section>
++      </div>
++
++      {/* 3. Step 3: Dual-Track Release Router (Audio-Only vs Flow MTV) */}
++      <section
++        className="rounded-2xl p-5 border space-y-5"
++        style={{
++          backgroundColor: 'var(--bg-panel)',
++          borderColor: 'var(--line-subtle)',
++        }}
++      >
++        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
++          <div className="flex items-center gap-2">
++            <span
++              className="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center"
++              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
++            >
++              3
++            </span>
++            <div>
++              <h3 className="text-base font-semibold" style={{ color: 'var(--ink-primary)' }}>
++                双轨出品通道（纯音乐独立出品 / Flow 视频 MTV 出品）
++              </h3>
++              <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
++                不是每首歌都需要消耗 Flow 视频积分——日常单曲走通道 A，主打曲再开启通道 B
++              </p>
++            </div>
++          </div>
++
++          <div
++            className="inline-flex p-1 rounded-xl border"
++            style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--line-subtle)' }}
++          >
++            <button
++              type="button"
++              onClick={() => handleChangeReleaseMode('audio-only')}
++              className="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all"
++              style={{
++                backgroundColor:
++                  project.releaseMode === 'audio-only' ? 'var(--accent)' : 'transparent',
++                color:
++                  project.releaseMode === 'audio-only'
++                    ? 'var(--accent-ink)'
++                    : 'var(--ink-secondary)',
++              }}
++            >
++              <Disc3 className="w-3.5 h-3.5" />
++              通道 A：纯音乐出品（0 视频积分）
++            </button>
++            <button
++              type="button"
++              onClick={() => handleChangeReleaseMode('mtv')}
++              className="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all"
++              style={{
++                backgroundColor: project.releaseMode === 'mtv' ? 'var(--accent)' : 'transparent',
++                color:
++                  project.releaseMode === 'mtv' ? 'var(--accent-ink)' : 'var(--ink-secondary)',
++              }}
++            >
++              <Film className="w-3.5 h-3.5" />
++              通道 B：Flow 视频 MTV
++            </button>
++          </div>
++        </div>
++
++        {project.releaseMode === 'audio-only' ? (
++          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
++            <div
++              className="rounded-xl p-4 border space-y-2.5"
++              style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--line-subtle)' }}
++            >
++              <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--ink-primary)' }}>
++                <Disc3 className="w-4 h-4" style={{ color: 'var(--accent)' }} />
++                1. 送入音画制片室（海报 / 黑胶短视频）
++              </div>
++              <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
++                直接把当前定稿曲目与歌词送入「01 制片室」，零视频积分生成 3:4 / 9:16 黑胶旋转、歌词动效短视频与单曲封面，并可一键上架「唱片墙」。
++              </p>
++              <button
++                type="button"
++                onClick={handleSendToPosterStudio}
++                className="w-full py-2 rounded-xl text-xs font-semibold cursor-pointer"
++                style={{ backgroundColor: 'var(--btn-primary-bg)', color: 'var(--btn-primary-ink)' }}
++              >
++                送入制片室制作封面与黑胶视频 →
++              </button>
++            </div>
++
++            <div
++              className="rounded-xl p-4 border space-y-2.5"
++              style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--line-subtle)' }}
++            >
++              <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--ink-primary)' }}>
++                <Download className="w-4 h-4" style={{ color: 'var(--accent)' }} />
++                2. 下载歌词文本与发行工程包
++              </div>
++              <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
++                导出完整结构歌词（.txt）与全平台配置 JSON，配合本地音频母带直接用于网易云、YouTube Audio 或播客片头曲发布。
++              </p>
++              <div className="flex gap-2">
++                <button
++                  type="button"
++                  onClick={() =>
++                    downloadTextFile(`${project.title || 'song'}-lyrics.txt`, project.lyrics)
++                  }
++                  className="flex-1 py-2 rounded-xl text-xs font-medium border cursor-pointer"
++                  style={{
++                    backgroundColor: 'var(--bg-elevated)',
++                    borderColor: 'var(--line-subtle)',
++                    color: 'var(--ink-primary)',
++                  }}
++                >
++                  下载歌词 .txt
++                </button>
++                <button
++                  type="button"
++                  onClick={handleExportProjectBundle}
++                  className="flex-1 py-2 rounded-xl text-xs font-medium border cursor-pointer"
++                  style={{
++                    backgroundColor: 'var(--bg-elevated)',
++                    borderColor: 'var(--line-subtle)',
++                    color: 'var(--ink-primary)',
++                  }}
++                >
++                  导出工程包 .json
++                </button>
++              </div>
++            </div>
++
++            <div
++              className="rounded-xl p-4 border space-y-2.5"
++              style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--line-subtle)' }}
++            >
++              <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--ink-primary)' }}>
++                <Layers className="w-4 h-4" style={{ color: 'var(--accent)' }} />
++                3. 本地黑胶渲染工厂（0 消耗批产）
++              </div>
++              <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
++                需要多平台一次性批产时，将导出的 JSON 传入本地 `studio-render`，无需任何外部视频额度即可出片。
++              </p>
++              <code
++                className="block p-2 rounded-lg text-[10px] font-mono break-all"
++                style={{ backgroundColor: 'var(--bg-panel)', color: 'var(--ink-muted)' }}
++              >
++                node core/render-mtv.mjs --project mtv-project.json --audio master.wav
++              </code>
++            </div>
++          </div>
++        ) : (
++          <div className="space-y-4">
++            <div className="flex flex-wrap items-center justify-between gap-3">
++              <div className="flex items-center gap-2">
++                <button
++                  type="button"
++                  onClick={() => handleChangeMtvStrategy('loop-ambient')}
++                  className="px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer"
++                  style={{
++                    backgroundColor:
++                      project.mtvStrategy === 'loop-ambient'
++                        ? 'var(--accent-soft)'
++                        : 'var(--bg-inset)',
++                    borderColor:
++                      project.mtvStrategy === 'loop-ambient'
++                        ? 'var(--accent-border)'
++                        : 'var(--line-subtle)',
++                    color: 'var(--ink-primary)',
++                  }}
++                >
++                  省积分循环模式（1 段 Flow 氛围视频铺满全曲）
++                </button>
++                <button
++                  type="button"
++                  onClick={() => handleChangeMtvStrategy('multi-scene')}
++                  className="px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer"
++                  style={{
++                    backgroundColor:
++                      project.mtvStrategy === 'multi-scene'
++                        ? 'var(--accent-soft)'
++                        : 'var(--bg-inset)',
++                    borderColor:
++                      project.mtvStrategy === 'multi-scene'
++                        ? 'var(--accent-border)'
++                        : 'var(--line-subtle)',
++                    color: 'var(--ink-primary)',
++                  }}
++                >
++                  多镜头剧情模式（4 段连续分镜）
++                </button>
++              </div>
++
++              <button
++                type="button"
++                onClick={handleExportProjectBundle}
++                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
++                style={{ backgroundColor: 'var(--btn-primary-bg)', color: 'var(--btn-primary-ink)' }}
++              >
++                <Download className="w-3.5 h-3.5" />
++                导出 MTV 工程包（交给 studio-render 合成）
++              </button>
++            </div>
++
++            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
++              {project.shots.map((shot, index) => (
++                <div
++                  key={shot.id}
++                  className="rounded-xl p-3.5 border space-y-2.5"
++                  style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--line-subtle)' }}
++                >
++                  <div className="flex items-center justify-between gap-2">
++                    <span className="text-xs font-semibold" style={{ color: 'var(--ink-primary)' }}>
++                      #{index + 1} {shot.section} · {shot.durationSec}s
++                    </span>
++                    <button
++                      type="button"
++                      onClick={() => handleCopy(shot.prompt, shot.id, '已复制 Veo 分镜提示词')}
++                      className="inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer"
++                      style={{ color: 'var(--accent)' }}
++                    >
++                      {copiedId === shot.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
++                      复制 Veo Prompt
++                    </button>
++                  </div>
++                  <textarea
++                    rows={3}
++                    value={shot.prompt}
++                    onChange={(e) => {
++                      const val = e.target.value;
++                      setProject((p) => ({
++                        ...p,
++                        shots: p.shots.map((s) => (s.id === shot.id ? { ...s, prompt: val } : s)),
++                      }));
++                    }}
++                    className="w-full px-2.5 py-2 rounded-lg border text-[11px] font-mono outline-none"
++                    style={{
++                      backgroundColor: 'var(--bg-panel)',
++                      borderColor: 'var(--line-subtle)',
++                      color: 'var(--ink-primary)',
++                    }}
++                  />
++                  <div className="flex items-center justify-between gap-2">
++                    <label
++                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer"
++                      style={{
++                        backgroundColor: 'var(--bg-elevated)',
++                        borderColor: 'var(--line-subtle)',
++                        color: 'var(--ink-primary)',
++                      }}
++                    >
++                      <Video className="w-3 h-3" />
++                      {shot.clipFileName ? `已挂载：${shot.clipFileName}` : '挂载 Flow MP4 片段'}
++                      <input
++                        type="file"
++                        accept="video/*"
++                        className="hidden"
++                        onChange={(e) => handleAttachShotVideo(shot.id, e.target.files)}
++                      />
++                    </label>
++                    {shot.clipObjectUrl && (
++                      <span className="text-[10px]" style={{ color: 'var(--accent)' }}>
++                        ✓ 就绪
++                      </span>
++                    )}
++                  </div>
++                </div>
++              ))}
++            </div>
++          </div>
++        )}
++      </section>
++
++      {/* 4. Step 4: 5-Platform Safe Zone Preview & Copy Matrix */}
++      <section
++        className="rounded-2xl p-5 border space-y-4"
++        style={{
++          backgroundColor: 'var(--bg-panel)',
++          borderColor: 'var(--line-subtle)',
++        }}
++      >
++        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
++          <div className="flex items-center gap-2">
++            <span
++              className="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center"
++              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
++            >
++              4
++            </span>
++            <h3 className="text-base font-semibold" style={{ color: 'var(--ink-primary)' }}>
++              5 大平台安全区预览与发布文案包
++            </h3>
++          </div>
++          <button
++            type="button"
++            onClick={handleExportAllPlatformCopy}
++            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer"
++            style={{
++              backgroundColor: 'var(--bg-elevated)',
++              borderColor: 'var(--line-subtle)',
++              color: 'var(--ink-primary)',
++            }}
++          >
++            <Download className="w-3.5 h-3.5" />
++            导出全平台文案 .txt
++          </button>
++        </div>
++
++        <div className="flex flex-wrap gap-2">
++          {platformPacks.map((pack) => {
++            const active = pack.platform === activePlatformPack.platform;
++            return (
++              <button
++                key={pack.platform}
++                type="button"
++                onClick={() => setProject((p) => ({ ...p, activePlatformPreview: pack.platform }))}
++                className="px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors"
++                style={{
++                  backgroundColor: active ? 'var(--accent)' : 'var(--bg-inset)',
++                  borderColor: active ? 'var(--accent)' : 'var(--line-subtle)',
++                  color: active ? 'var(--accent-ink)' : 'var(--ink-secondary)',
++                }}
++              >
++                {pack.label}
++              </button>
++            );
++          })}
++        </div>
++
++        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
++          {/* Safe Zone Visual Frame */}
++          <div
++            className="lg:col-span-5 rounded-xl p-4 border flex items-center justify-center min-h-[280px]"
++            style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--line-subtle)' }}
++          >
++            <div
++              className="relative rounded-xl border overflow-hidden flex flex-col justify-between p-4 transition-all"
++              style={{
++                width:
++                  activePlatformPack.ratio === '16:9'
++                    ? '100%'
++                    : activePlatformPack.ratio === '1:1'
++                    ? '220px'
++                    : '175px',
++                aspectRatio: activePlatformPack.ratio.replace(':', '/'),
++                background:
++                  'linear-gradient(155deg, rgba(212,163,89,0.22), rgba(20,19,17,0.92) 70%)',
++                borderColor: 'var(--accent-border)',
++              }}
++            >
++              <div className="flex items-center justify-between text-[10px]" style={{ color: 'var(--ink-secondary)' }}>
++                <span>{activePlatformPack.ratio}</span>
++                <span>安全区预览</span>
++              </div>
++
++              <div className="text-center px-2 my-auto">
++                <p className="text-xs font-bold truncate" style={{ color: 'var(--ink-primary)' }}>
++                  {project.title || '未命名单曲'}
++                </p>
++                <p className="text-[11px] mt-1 line-clamp-2" style={{ color: 'var(--ink-secondary)' }}>
++                  {extractFirstLyricLine(project.lyrics)}
++                </p>
++              </div>
++
++              {/* Simulated UI occlusion zones for vertical video */}
++              {activePlatformPack.ratio === '9:16' && (
++                <>
++                  <div
++                    className="absolute right-1.5 bottom-14 w-6 h-24 rounded-md border border-dashed flex items-center justify-center text-[8px] text-center"
++                    style={{
++                      borderColor: 'rgba(217,78,52,0.75)',
++                      backgroundColor: 'rgba(217,78,52,0.14)',
++                      color: '#fda4af',
++                    }}
++                  >
++                    点赞栏
++                  </div>
++                  <div
++                    className="h-9 rounded-md border border-dashed flex items-center px-2 text-[9px]"
++                    style={{
++                      borderColor: 'rgba(217,78,52,0.75)',
++                      backgroundColor: 'rgba(217,78,52,0.14)',
++                      color: '#fda4af',
++                    }}
++                  >
++                    底部文案避让区
++                  </div>
++                </>
++              )}
++
++              {activePlatformPack.ratio !== '9:16' && (
++                <div className="text-[9px] text-right opacity-70" style={{ color: 'var(--ink-muted)' }}>
++                  By DAVYLAB
++                </div>
++              )}
++            </div>
++          </div>
++
++          {/* Copywriting Card */}
++          <div
++            className="lg:col-span-7 rounded-xl p-4 border space-y-3"
++            style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--line-subtle)' }}
++          >
++            <div className="flex items-center justify-between">
++              <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--ink-primary)' }}>
++                <Flame className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
++                {activePlatformPack.label} · 推荐发布文案
++              </span>
++              <button
++                type="button"
++                onClick={() =>
++                  handleCopy(
++                    `${activePlatformPack.title}\n\n${activePlatformPack.caption}\n\n${activePlatformPack.hashtags.join(' ')}`,
++                    `copy-${activePlatformPack.platform}`,
++                    `已复制 ${activePlatformPack.label} 文案`
++                  )
++                }
++                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer"
++                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
++              >
++                {copiedId === `copy-${activePlatformPack.platform}` ? (
++                  <Check className="w-3.5 h-3.5" />
++                ) : (
++                  <Copy className="w-3.5 h-3.5" />
++                )}
++                一键复制全套
++              </button>
++            </div>
++
++            <div className="space-y-2 text-xs">
++              <div
++                className="p-2.5 rounded-lg border"
++                style={{ backgroundColor: 'var(--bg-panel)', borderColor: 'var(--line-subtle)' }}
++              >
++                <span className="text-[10px] block mb-0.5" style={{ color: 'var(--ink-muted)' }}>
++                  标题
++                </span>
++                <p className="font-medium" style={{ color: 'var(--ink-primary)' }}>
++                  {activePlatformPack.title}
++                </p>
++              </div>
++              <div
++                className="p-2.5 rounded-lg border whitespace-pre-wrap leading-relaxed"
++                style={{ backgroundColor: 'var(--bg-panel)', borderColor: 'var(--line-subtle)', color: 'var(--ink-secondary)' }}
++              >
++                {activePlatformPack.caption}
++              </div>
++              <div className="flex flex-wrap gap-1.5 pt-1">
++                {activePlatformPack.hashtags.map((tag) => (
++                  <span
++                    key={tag}
++                    className="px-2 py-0.5 rounded-md text-[11px]"
++                    style={{ backgroundColor: 'var(--bg-elevated)', color: 'var(--accent)' }}
++                  >
++                    {tag}
++                  </span>
++                ))}
++              </div>
++            </div>
++          </div>
++        </div>
++      </section>
++    </div>
++  );
++};
+diff --git a/src/creator/presets.ts b/src/creator/presets.ts
+new file mode 100644
+index 0000000..a20aea4
+--- /dev/null
++++ b/src/creator/presets.ts
+@@ -0,0 +1,278 @@
++import type { MusicStylePreset, PlatformCopyPack, PlatformId, VeoShot } from './types';
++
++export const MUSIC_STYLE_PRESETS: MusicStylePreset[] = [
++  {
++    id: 'mandopop-rain-ballad',
++    name: '2000s 华语抒情钢琴',
++    tag: '抒情热歌',
++    bpm: 74,
++    mood: '克制、潮湿、治愈遗憾',
++    stylePrompt:
++      '2000s Mandopop emotional piano ballad, slow tempo around 74 BPM, intimate and bittersweet rainy-day atmosphere. Delicate sparse acoustic piano arpeggios, clear slightly breathy expressive female Mandarin vocal with gentle restraint in verse and heartfelt lift in chorus, warm cello and lush strings swell, soft acoustic drums, clean studio mix.',
++    producerTips: [
++      'Make the vocal more delicate and intimate, reduce drums in the first chorus, let the piano lead.',
++      'Build a bigger strings swell into the final chorus, then drop back to solo piano for the outro.',
++      'Keep the Mandarin pronunciation crisp and natural with warm analog vocal reverb.',
++    ],
++    defaultLyricStructure: `[Intro]
++(Gentle solo piano, soft rain ambiance)
++
++[Verse 1]
++玻璃窗上起了一层薄雾
++街灯把影子拉得很孤独
++那把折叠伞还留在门边
++只是身边少了并肩的脚步
++
++[Chorus]
++又是一个下雨的傍晚
++我站在路口听雨声缓缓
++如果晴天总要等得很晚
++我也会学着一个人勇敢
++
++[Bridge]
++雨停以后 街道会映出微光
++那些遗憾 终究会慢慢变轻
++
++[Outro]
++(Soft piano fading out)`,
++    veoVisualSeed:
++      'Cinematic rainy evening in an Asian city street, warm amber streetlamp reflections on wet asphalt, shallow depth of field, 35mm film grain, calm melancholic mood',
++  },
++  {
++    id: 'midnight-lofi-study',
++    name: '深夜 Lo-fi 治愈纯音',
++    tag: '高产出 BGM',
++    bpm: 82,
++    mood: '松弛、微醺、专注陪伴',
++    stylePrompt:
++      'Chillhop and midnight lo-fi instrumental beat, 82 BPM, warm dusty Rhodes electric piano chords, subtle vinyl crackle, soft boom-bap brushed drums, mellow upright bassline, atmospheric night city ambiance, cozy and nostalgic analog tape saturation.',
++    producerTips: [
++      'Remove all vocals, keep it purely instrumental with warm Rhodes chords.',
++      'Add subtle rain and distant traffic texture in the background, softer snare.',
++      'Make the loop transition seamless for continuous listening.',
++    ],
++    defaultLyricStructure: `[Instrumental]
++(Pure lo-fi beat — no vocals, warm Rhodes & dusty vinyl texture)`,
++    veoVisualSeed:
++      'Cozy late-night apartment desk by a window overlooking city lights, warm desk lamp glow, steaming coffee mug, gentle rain on glass, lo-fi anime-inspired cinematic realism',
++  },
++  {
++    id: 'city-pop-sunset',
++    name: '复古 City Pop 日落',
++    tag: '驾驶 / Vlog',
++    bpm: 108,
++    mood: '霓虹、海岸、复古浪漫',
++    stylePrompt:
++      '80s Japanese City Pop inspired synth-funk groove, 108 BPM, shimmering DX7 electric piano, punchy slap bass, bright brass stabs, crisp gated snare, breezy nostalgic chorus with silky vocal harmonies, sunny coastal highway vibe.',
++    producerTips: [
++      'Boost the slap bass groove and add brighter 80s analog synth brass in the chorus.',
++      'Make the rhythm tighter and catchier for short-form video transitions.',
++    ],
++    defaultLyricStructure: `[Intro]
++(Shimmering synth brass & slap bass groove)
++
++[Verse 1]
++落日沿着海平线慢慢融化
++收音机正播着旧时代的盛夏
++
++[Chorus]
++沿着海岸线一直开到天亮
++晚风把烦恼都吹成星光`,
++    veoVisualSeed:
++      'Golden hour coastal highway drive in a vintage convertible, palm trees silhouette, shimmering ocean horizon, 1980s Kodak Portra film aesthetic',
++  },
++  {
++    id: 'guofeng-electronic',
++    name: '新国风电子氛围',
++    tag: '抖音 / 视频号爆款',
++    bpm: 96,
++    mood: '东方意境、空灵、强节拍',
++    stylePrompt:
++      'Modern Chinese Guzheng & Erhu fused with atmospheric future bass and melodic trap drums, 96 BPM, pentatonic melody, deep sub-bass drop in chorus, ethereal airy vocal chops, cinematic wide stereo field.',
++    producerTips: [
++      'Bring the Guzheng pluck forward in the intro and hit harder with the sub-bass in the drop.',
++      'Keep the arrangement spacious so the pentatonic melody stands out clearly.',
++    ],
++    defaultLyricStructure: `[Intro]
++(Solo Guzheng pentatonic motif with distant mist)
++
++[Verse 1]
++青石板路落下一场江南雨
++墨色晕开千年前的诗句
++
++[Chorus]
++风起云涌处 琴声破长空
++一念入山水 万象在心中`,
++    veoVisualSeed:
++      'Misty traditional Chinese Jiangnan water town at dawn, ink-wash atmospheric lighting, glowing lanterns reflected on calm canal water, slow cinematic drone glide',
++  },
++  {
++    id: 'indie-folk-road',
++    name: '旅行民谣吉他',
++    tag: '旅拍 / 路书配乐',
++    bpm: 92,
++    mood: '自由、清澈、旷野微风',
++    stylePrompt:
++      'Warm indie acoustic folk song, 92 BPM, fingerpicked acoustic guitar, gentle tambourine, soft ambient pad, warm storytelling vocal, uplifting sing-along chorus, organic live room acoustics.',
++    producerTips: [
++      'Keep the acoustic guitar crisp and natural, add subtle harmonies in the second chorus.',
++      'Slow down slightly on the final chord for a warm natural ending.',
++    ],
++    defaultLyricStructure: `[Intro]
++(Warm fingerpicked acoustic guitar)
++
++[Verse 1]
++把地图折进背包的夹层
++下一站的风吹过陌生的城
++
++[Chorus]
++只要路还在脚下延伸
++每段风景都值得认真`,
++    veoVisualSeed:
++      'Sunlight filtering through mountain pine forest along a scenic winding road, golden morning haze, warm natural travel documentary style',
++  },
++  {
++    id: 'short-video-hook',
++    name: '强节奏短视频 BGM',
++    tag: '卡点 / 科技感',
++    bpm: 122,
++    mood: '干脆、高级、强卡点',
++    stylePrompt:
++      'Sleek modern electronic pop instrumental, 122 BPM, crisp percussive clicks, driving synth bassline, clean build-up and satisfying beat drop at 15 seconds, polished commercial mix tailored for product & tech reels.',
++    producerTips: [
++      'Make the beat drop at 0:15 much punchier and cleaner for video editing cuts.',
++      'Keep high frequencies airy and avoid muddy low-mids.',
++    ],
++    defaultLyricStructure: `[Instrumental]
++(High-energy rhythmic electronic groove with crisp beat drops)`,
++    veoVisualSeed:
++      'Minimalist futuristic architectural studio with dramatic rim lighting, sleek metallic reflections, smooth kinetic camera push',
++  },
++];
++
++export const PRODUCER_QUICK_COMMANDS: { label: string; command: string }[] = [
++  { label: '人声更贴耳清澈', command: 'Bring the lead vocal slightly forward, warmer and cleaner with less muddy reverb.' },
++  { label: '副歌加强弦乐情绪', command: 'Swell lush strings and emotional dynamics in the final chorus.' },
++  { label: '去掉人声改纯伴奏', command: 'Remove all lead vocals and keep the full instrumental arrangement.' },
++  { label: '前奏缩短直入主题', command: 'Shorten the intro to 4 bars so the melody enters faster.' },
++  { label: '尾奏纯钢琴渐弱', command: 'End with a gentle solo piano fade-out.' },
++];
++
++export function buildLyriaPrompt(preset: MusicStylePreset, keywords: string, bpm: number): string {
++  const cleanKw = keywords.trim();
++  const base = preset.stylePrompt.replace(/\b\d+\s*BPM\b/i, `${bpm} BPM`);
++  if (!cleanKw) return base;
++  return `${base} Theme & imagery: ${cleanKw}.`;
++}
++
++export function buildVeoStoryboard(
++  preset: MusicStylePreset,
++  strategy: 'loop-ambient' | 'multi-scene',
++  keywords: string,
++  title: string
++): VeoShot[] {
++  const subject = keywords.trim() || preset.mood;
++  if (strategy === 'loop-ambient') {
++    return [
++      {
++        id: 'shot-loop-1',
++        section: '全曲无缝循环氛围主镜头（省积分推荐）',
++        durationSec: 8,
++        prompt: `${preset.veoVisualSeed}, inspired by "${title}" (${subject}). Subtle continuous ambient motion (raindrops, light flicker, gentle breeze), seamless loopable composition, no sudden cuts, 4K film look.`,
++      },
++    ];
++  }
++  return [
++    {
++      id: 'shot-1',
++      section: 'Intro / 前奏定场',
++      durationSec: 6,
++      prompt: `Establishing wide shot: ${preset.veoVisualSeed}, mood of ${subject}. Slow dolly-in camera movement, atmospheric lighting.`,
++    },
++    {
++      id: 'shot-2',
++      section: 'Verse / 主歌叙事',
++      durationSec: 8,
++      prompt: `Medium tracking shot continuing the same visual palette and environment (${preset.veoVisualSeed}), subtle human silhouette or emotional detail matching "${title}", soft shallow depth of field.`,
++    },
++    {
++      id: 'shot-3',
++      section: 'Chorus / 副歌情绪爆发',
++      durationSec: 8,
++      prompt: `Dynamic sweeping cinematic shot in the same setting (${preset.veoVisualSeed}), richer contrast and glowing highlights, emotional climax matching ${subject}.`,
++    },
++    {
++      id: 'shot-4',
++      section: 'Outro / 尾奏留白',
++      durationSec: 6,
++      prompt: `Calm lingering static or slow pull-back shot in the same location (${preset.veoVisualSeed}), lights softly fading, peaceful resolution.`,
++    },
++  ];
++}
++
++export function buildPlatformCopyPacks(
++  title: string,
++  artistName: string,
++  preset: MusicStylePreset,
++  keywords: string,
++  highlightStartSec: number,
++  highlightDurationSec: number
++): PlatformCopyPack[] {
++  const songTitle = title.trim() || '未命名单曲';
++  const artist = artistName.trim() || 'DAVYLAB';
++  const topic = keywords.trim() || preset.mood;
++  const startLabel = formatMmSs(highlightStartSec);
++  const endLabel = formatMmSs(highlightStartSec + highlightDurationSec);
++
++  const map: Record<PlatformId, PlatformCopyPack> = {
++    youtube: {
++      platform: 'youtube',
++      label: 'YouTube（16:9 完整版）',
++      ratio: '16:9',
++      title: `${songTitle} - ${artist} | ${preset.name} (Original AI Music & Visual)`,
++      caption: `🎧 ${songTitle} — Produced with Google Flow Music (Lyria 3.5)\nMood: ${topic} | ${preset.bpm} BPM\n\n⏱ Chapters:\n00:00 Intro & Verse\n${startLabel} Chorus Highlight (${startLabel}–${endLabel})\n\nCreated by ${artist} · By DAVYLAB`,
++      hashtags: ['#AIMusic', '#GoogleFlowMusic', '#Lyria35', '#OriginalMusic', '#ByDAVYLAB'],
++    },
++    douyin: {
++      platform: 'douyin',
++      label: '抖音（9:16 竖屏高光）',
++      ratio: '9:16',
++      title: `《${songTitle}》｜${topic}，戴上耳机听这 ${highlightDurationSec} 秒副歌`,
++      caption: `用 AI 写了一首${preset.name}风的歌《${songTitle}》，截取了 ${startLabel}–${endLabel} 最抓耳的一段。你觉得像哪首经典旋律的氛围？`,
++      hashtags: ['#原创音乐', '#AI音乐', '#深夜听歌', '#音画SonicArchive', '#DAVYLAB出品'],
++    },
++    'wechat-channels': {
++      platform: 'wechat-channels',
++      label: '微信视频号（9:16 竖屏）',
++      ratio: '9:16',
++      title: `《${songTitle}》· 一首送给安静夜晚的原创旋律`,
++      caption: `戴上耳机，听完这 ${highlightDurationSec} 秒。\n曲风：${preset.name}（${preset.bpm} BPM）\n出品：${artist} · DAVYLAB 出品`,
++      hashtags: ['#视频号听歌', '#原创音乐', '#治愈系音乐', '#夜听', '#DAVYLAB'],
++    },
++    tiktok: {
++      platform: 'tiktok',
++      label: 'TikTok（9:16 竖屏海外）',
++      ratio: '9:16',
++      title: `${songTitle} (${highlightDurationSec}s Chorus Cut) — ${preset.mood}`,
++      caption: `Made an original track "${songTitle}" with Google Flow Music. Wait for the chorus at ${startLabel} 🎧✨`,
++      hashtags: ['#aimusic', '#newmusic', '#flowmusic', '#chillvibes', '#songwriting'],
++    },
++    instagram: {
++      platform: 'instagram',
++      label: 'Instagram（Reels 9:16 + 封面 1:1）',
++      ratio: '1:1',
++      title: `${songTitle} · Single Release by ${artist}`,
++      caption: `New original release: "${songTitle}" (${preset.bpm} BPM). Crafted in Sonic Archive Studio · By DAVYLAB.`,
++      hashtags: ['#OriginalSound', '#AIMusicStudio', '#VinylAesthetic', '#ReelsMusic', '#ByDAVYLAB'],
++    },
++  };
++
++  return Object.values(map);
++}
++
++export function formatMmSs(totalSec: number): string {
++  const s = Math.max(0, Math.floor(totalSec));
++  const m = Math.floor(s / 60);
++  const rem = s % 60;
++  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
++}
+diff --git a/src/creator/storage.ts b/src/creator/storage.ts
+new file mode 100644
+index 0000000..a4a9bbf
+--- /dev/null
++++ b/src/creator/storage.ts
+@@ -0,0 +1,94 @@
++import type { CreatorProject, FlowCreditLedger } from './types';
++import { MUSIC_STYLE_PRESETS, buildLyriaPrompt, buildVeoStoryboard } from './presets';
++
++const CREDITS_KEY = 'sonic_flow_credits_v1';
++const PROJECT_KEY = 'sonic_creator_project_v1';
++
++export function getCurrentCycleMonth(): string {
++  const now = new Date();
++  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
++}
++
++export function getDaysUntilMonthReset(): number {
++  const now = new Date();
++  const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
++  const diffMs = nextMonth.getTime() - now.getTime();
++  return Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
++}
++
++export function loadCreditLedger(): FlowCreditLedger {
++  const currentMonth = getCurrentCycleMonth();
++  const fallback: FlowCreditLedger = {
++    monthlyLimit: 10000,
++    usedCredits: 0,
++    billingCycleMonth: currentMonth,
++    songsGenerated: 0,
++  };
++  try {
++    const raw = localStorage.getItem(CREDITS_KEY);
++    if (!raw) return fallback;
++    const parsed = JSON.parse(raw) as FlowCreditLedger;
++    if (parsed.billingCycleMonth !== currentMonth) {
++      return fallback;
++    }
++    return {
++      monthlyLimit: parsed.monthlyLimit || 10000,
++      usedCredits: Math.max(0, parsed.usedCredits || 0),
++      billingCycleMonth: currentMonth,
++      songsGenerated: Math.max(0, parsed.songsGenerated || 0),
++    };
++  } catch {
++    return fallback;
++  }
++}
++
++export function saveCreditLedger(ledger: FlowCreditLedger): void {
++  try {
++    localStorage.setItem(CREDITS_KEY, JSON.stringify(ledger));
++  } catch {
++    // Ignore storage quota errors
++  }
++}
++
++export function createDefaultProject(): CreatorProject {
++  const preset = MUSIC_STYLE_PRESETS[0];
++  const title = '雨夜未完待续';
++  const keywords = '晚高峰微雨、便利店暖光、独自撑伞往前走';
++  return {
++    id: `proj_${Date.now()}`,
++    title,
++    artistName: 'DAVYLAB',
++    stylePresetId: preset.id,
++    bpm: preset.bpm,
++    themeKeywords: keywords,
++    stylePrompt: buildLyriaPrompt(preset, keywords, preset.bpm),
++    lyrics: preset.defaultLyricStructure,
++    releaseMode: 'audio-only',
++    mtvStrategy: 'loop-ambient',
++    highlightStartSec: 45,
++    highlightDurationSec: 40,
++    shots: buildVeoStoryboard(preset, 'loop-ambient', keywords, title),
++    activePlatformPreview: 'douyin',
++    updatedAt: Date.now(),
++  };
++}
++
++export function loadCreatorProject(): CreatorProject {
++  try {
++    const raw = localStorage.getItem(PROJECT_KEY);
++    if (!raw) return createDefaultProject();
++    const parsed = JSON.parse(raw) as CreatorProject;
++    if (!parsed || !parsed.id) return createDefaultProject();
++    return parsed;
++  } catch {
++    return createDefaultProject();
++  }
++}
++
++export function saveCreatorProject(project: CreatorProject): void {
++  try {
++    localStorage.setItem(PROJECT_KEY, JSON.stringify({ ...project, updatedAt: Date.now() }));
++  } catch {
++    // Ignore storage quota errors
++  }
++}
+diff --git a/src/creator/types.ts b/src/creator/types.ts
+new file mode 100644
+index 0000000..7922654
+--- /dev/null
++++ b/src/creator/types.ts
+@@ -0,0 +1,78 @@
++export type ReleaseMode = 'audio-only' | 'mtv';
++
++export type MtvProductionStrategy = 'loop-ambient' | 'multi-scene';
++
++export type PlatformId =
++  | 'youtube'
++  | 'douyin'
++  | 'tiktok'
++  | 'wechat-channels'
++  | 'instagram';
++
++export type CreatorAspectRatio = '16:9' | '9:16' | '1:1' | '4:5';
++
++export interface MusicStylePreset {
++  id: string;
++  name: string;
++  tag: string;
++  bpm: number;
++  mood: string;
++  stylePrompt: string;
++  producerTips: string[];
++  defaultLyricStructure: string;
++  veoVisualSeed: string;
++}
++
++export interface AudioTake {
++  id: string;
++  name: string;
++  fileName: string;
++  objectUrl: string;
++  durationSec: number;
++  rating: number;
++  note: string;
++  isSelected: boolean;
++}
++
++export interface VeoShot {
++  id: string;
++  section: string;
++  durationSec: number;
++  prompt: string;
++  clipFileName?: string;
++  clipObjectUrl?: string;
++}
++
++export interface PlatformCopyPack {
++  platform: PlatformId;
++  label: string;
++  ratio: CreatorAspectRatio;
++  title: string;
++  caption: string;
++  hashtags: string[];
++}
++
++export interface FlowCreditLedger {
++  monthlyLimit: number;
++  usedCredits: number;
++  billingCycleMonth: string; // YYYY-MM
++  songsGenerated: number;
++}
++
++export interface CreatorProject {
++  id: string;
++  title: string;
++  artistName: string;
++  stylePresetId: string;
++  bpm: number;
++  themeKeywords: string;
++  stylePrompt: string;
++  lyrics: string;
++  releaseMode: ReleaseMode;
++  mtvStrategy: MtvProductionStrategy;
++  highlightStartSec: number;
++  highlightDurationSec: number;
++  shots: VeoShot[];
++  activePlatformPreview: PlatformId;
++  updatedAt: number;
++}
+diff --git a/src/types.ts b/src/types.ts
+index 6587bf0..d0d8d92 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -172,4 +172,4 @@ export interface DraftItem {
+   savedAt: number;
+ }
+ 
+-export type AppTab = 'studio' | 'square' | 'library';
++export type AppTab = 'studio' | 'square' | 'library' | 'creator';
+diff --git a/studio-render/core/render-mtv.mjs b/studio-render/core/render-mtv.mjs
+new file mode 100644
+index 0000000..b3bb596
+--- /dev/null
++++ b/studio-render/core/render-mtv.mjs
+@@ -0,0 +1,361 @@
++import fs from 'node:fs';
++import path from 'node:path';
++import { spawn } from 'node:child_process';
++import { fileURLToPath } from 'node:url';
++import { resolveFfmpegBin, resolveFfprobeBin } from './render-video.mjs';
++import { generateDeterministicWav } from './synth-audio.mjs';
++
++const __dirname = path.dirname(fileURLToPath(import.meta.url));
++const STUDIO_ROOT = path.resolve(__dirname, '..');
++
++function parseArgs(argv) {
++  const args = {};
++  for (let i = 0; i < argv.length; i++) {
++    const token = argv[i];
++    if (token.startsWith('--')) {
++      const key = token.slice(2);
++      const next = argv[i + 1];
++      if (!next || next.startsWith('--')) {
++        args[key] = true;
++      } else {
++        args[key] = next;
++        i++;
++      }
++    }
++  }
++  return args;
++}
++
++function runProcess(bin, args, cwd = STUDIO_ROOT) {
++  return new Promise((resolve, reject) => {
++    const proc = spawn(bin, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
++    let stderr = '';
++    proc.stdout.on('data', () => {});
++    proc.stderr.on('data', (d) => {
++      stderr += d.toString();
++    });
++    proc.on('close', (code) => {
++      if (code === 0) resolve();
++      else reject(new Error(`${bin} exited with code ${code}\n${stderr.slice(-1200)}`));
++    });
++  });
++}
++
++function probeDurationSec(ffprobeBin, mediaPath) {
++  return new Promise((resolve) => {
++    const proc = spawn(ffprobeBin, [
++      '-v',
++      'error',
++      '-show_entries',
++      'format=duration',
++      '-of',
++      'default=noprint_wrappers=1:nokey=1',
++      mediaPath,
++    ]);
++    let out = '';
++    proc.stdout.on('data', (d) => {
++      out += d.toString();
++    });
++    proc.on('close', () => {
++      const val = parseFloat(out.trim());
++      resolve(Number.isFinite(val) && val > 0 ? val : 0);
++    });
++  });
++}
++
++function formatSrtTime(sec) {
++  const msTotal = Math.max(0, Math.round(sec * 1000));
++  const ms = msTotal % 1000;
++  const sTotal = Math.floor(msTotal / 1000);
++  const s = sTotal % 60;
++  const mTotal = Math.floor(sTotal / 60);
++  const m = mTotal % 60;
++  const h = Math.floor(mTotal / 60);
++  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(
++    2,
++    '0'
++  )},${String(ms).padStart(3, '0')}`;
++}
++
++function buildSrtFromLyrics(lyrics, totalDurationSec, startOffsetSec = 0) {
++  const lines = String(lyrics || '')
++    .split('\n')
++    .map((l) => l.trim())
++    .filter((l) => l && !l.startsWith('[') && !l.startsWith('('));
++
++  if (lines.length === 0) return '';
++
++  const usableDuration = Math.max(4, totalDurationSec - 2);
++  const step = usableDuration / lines.length;
++
++  return lines
++    .map((line, i) => {
++      const start = Math.max(0, startOffsetSec + i * step);
++      const end = Math.max(start + 0.8, start + step - 0.15);
++      return `${i + 1}\n${formatSrtTime(start)} --> ${formatSrtTime(end)}\n${line}\n`;
++    })
++    .join('\n');
++}
++
++function resolveClipFiles(clipsArg) {
++  if (!clipsArg) return [];
++  const rawList = String(clipsArg)
++    .split(',')
++    .map((s) => s.trim())
++    .filter(Boolean);
++
++  const resolved = [];
++  for (const item of rawList) {
++    const abs = path.resolve(process.cwd(), item);
++    if (!fs.existsSync(abs)) continue;
++    const stat = fs.statSync(abs);
++    if (stat.isDirectory()) {
++      const entries = fs
++        .readdirSync(abs)
++        .filter((f) => /\.(mp4|mov|webm|mkv)$/i.test(f))
++        .sort()
++        .map((f) => path.join(abs, f));
++      resolved.push(...entries);
++    } else {
++      resolved.push(abs);
++    }
++  }
++  return resolved;
++}
++
++async function renderSingleVariant({
++  ffmpegBin,
++  videoSource,
++  audioPath,
++  outPath,
++  width,
++  height,
++  startSec,
++  durationSec,
++  srtRelPath,
++  marginV,
++}) {
++  const fadeOutStart = Math.max(0.5, durationSec - 0.8);
++  const scaleCrop = `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},fps=30,format=yuv420p`;
++  const vf = srtRelPath
++    ? `${scaleCrop},subtitles=${srtRelPath}:force_style='FontName=Microsoft YaHei,FontSize=20,PrimaryColour=&H00F2EDE4,OutlineColour=&H0011100E,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=${marginV}'`
++    : scaleCrop;
++
++  await runProcess(ffmpegBin, [
++    '-y',
++    '-stream_loop',
++    '-1',
++    '-i',
++    videoSource,
++    '-ss',
++    String(startSec),
++    '-t',
++    String(durationSec),
++    '-i',
++    audioPath,
++    '-t',
++    String(durationSec),
++    '-map',
++    '0:v:0',
++    '-map',
++    '1:a:0',
++    '-vf',
++    vf,
++    '-af',
++    `afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutStart}:d=0.75,loudnorm=I=-14:TP=-1.5:LRA=11`,
++    '-c:v',
++    'libx264',
++    '-profile:v',
++    'high',
++    '-crf',
++    '19',
++    '-preset',
++    'medium',
++    '-fps_mode',
++    'cfr',
++    '-c:a',
++    'aac',
++    '-b:a',
++    '192k',
++    '-ar',
++    '48000',
++    '-movflags',
++    '+faststart',
++    outPath,
++  ]);
++}
++
++async function main() {
++  const args = parseArgs(process.argv.slice(2));
++  if (!args.project) {
++    console.error(
++      'Usage: node core/render-mtv.mjs --project <mtv-project.json> [--audio <master.wav>] [--clips <dir_or_mp4_list>] [--out-dir <dir>]'
++    );
++    process.exit(1);
++  }
++
++  const projectPath = path.resolve(process.cwd(), args.project);
++  const project = JSON.parse(fs.readFileSync(projectPath, 'utf8'));
++  const ffmpegBin = resolveFfmpegBin();
++  const ffprobeBin = resolveFfprobeBin();
++
++  const safeName = String(project.song?.title || 'sonic-mtv')
++    .replace(/[^\w\u4e00-\u9fa5-]+/g, '-')
++    .slice(0, 40);
++  const outDir = path.resolve(
++    STUDIO_ROOT,
++    args['out-dir'] || path.join('out', safeName)
++  );
++  fs.mkdirSync(outDir, { recursive: true });
++
++  const tmpDir = fs.mkdtempSync(path.join(STUDIO_ROOT, '.tmp-mtv-'));
++  try {
++    // 1. Resolve audio
++    let audioPath = args.audio ? path.resolve(process.cwd(), args.audio) : null;
++    if (!audioPath || !fs.existsSync(audioPath)) {
++      console.log('[render-mtv] No --audio provided; generating deterministic preview WAV...');
++      audioPath = path.join(tmpDir, 'preview.wav');
++      generateDeterministicWav({
++        outPath: audioPath,
++        durationSec: Math.min(45, project.song?.durationSec || 30),
++        bpm: project.song?.bpm || 88,
++      });
++    }
++    const audioDuration = (await probeDurationSec(ffprobeBin, audioPath)) || 30;
++
++    // 2. Resolve or concat Flow video clips
++    const clips = resolveClipFiles(args.clips);
++    if (clips.length === 0) {
++      throw new Error(
++        '未检测到 Flow 视频片段 (--clips)。纯音乐作品请使用 Studio 制片室或 node core/render-video.mjs --template templates/music-short-mv.html 零视频积分渲染。'
++      );
++    }
++
++    let mergedVideo = clips[0];
++    if (clips.length > 1) {
++      const concatListPath = path.join(tmpDir, 'concat.txt');
++      const lines = clips.map((c) => `file '${c.replace(/'/g, "'\\''")}'`).join('\n');
++      fs.writeFileSync(concatListPath, lines, 'utf8');
++      mergedVideo = path.join(tmpDir, 'merged.mp4');
++      await runProcess(ffmpegBin, [
++        '-y',
++        '-f',
++        'concat',
++        '-safe',
++        '0',
++        '-i',
++        concatListPath,
++        '-c:v',
++        'libx264',
++        '-fps_mode',
++        'cfr',
++        '-r',
++        '30',
++        '-an',
++        mergedVideo,
++      ]);
++    }
++
++    // 3. Prepare ASCII relative SRT path in STUDIO_ROOT (Windows FFmpeg subtitles= colon-safe)
++    const srtFullText = buildSrtFromLyrics(project.song?.lyrics, audioDuration, 0);
++    const srtAsciiName = `.tmp_mtv_${Date.now()}.srt`;
++    const srtAbsPath = path.join(STUDIO_ROOT, srtAsciiName);
++    let srtRelPath = '';
++    if (srtFullText) {
++      fs.writeFileSync(srtAbsPath, srtFullText, 'utf8');
++      srtRelPath = srtAsciiName;
++    }
++
++    try {
++      // Variant A: YouTube 16:9 Full
++      const ytOut = path.join(outDir, 'youtube_16x9.mp4');
++      await renderSingleVariant({
++        ffmpegBin,
++        videoSource: mergedVideo,
++        audioPath,
++        outPath: ytOut,
++        width: 1920,
++        height: 1080,
++        startSec: 0,
++        durationSec: audioDuration,
++        srtRelPath,
++        marginV: 48,
++      });
++      console.log(`[render-mtv] YouTube 16:9 -> ${ytOut}`);
++
++      // Highlight slice window
++      const sliceStart = Math.min(
++        Math.max(0, project.highlightSlice?.startSec || 0),
++        Math.max(0, audioDuration - 10)
++      );
++      const sliceDur = Math.min(
++        project.highlightSlice?.durationSec || 35,
++        Math.max(8, audioDuration - sliceStart)
++      );
++
++      // Highlight SRT shifted to 0
++      const sliceSrtText = buildSrtFromLyrics(project.song?.lyrics, sliceDur, 0);
++      if (sliceSrtText) {
++        fs.writeFileSync(srtAbsPath, sliceSrtText, 'utf8');
++      }
++
++      // Variant B: Douyin & WeChat Channels 9:16 (safe bottom margin 180)
++      const dyOut = path.join(outDir, 'douyin_shipinhao_9x16.mp4');
++      await renderSingleVariant({
++        ffmpegBin,
++        videoSource: mergedVideo,
++        audioPath,
++        outPath: dyOut,
++        width: 1080,
++        height: 1920,
++        startSec: sliceStart,
++        durationSec: sliceDur,
++        srtRelPath: sliceSrtText ? srtAsciiName : '',
++        marginV: 180,
++      });
++      console.log(`[render-mtv] Douyin / Channels 9:16 -> ${dyOut}`);
++
++      // Variant C: TikTok & IG Reels 9:16
++      const ttOut = path.join(outDir, 'tiktok_reels_9x16.mp4');
++      await renderSingleVariant({
++        ffmpegBin,
++        videoSource: mergedVideo,
++        audioPath,
++        outPath: ttOut,
++        width: 1080,
++        height: 1920,
++        startSec: sliceStart,
++        durationSec: sliceDur,
++        srtRelPath: sliceSrtText ? srtAsciiName : '',
++        marginV: 180,
++      });
++      console.log(`[render-mtv] TikTok / Reels 9:16 -> ${ttOut}`);
++    } finally {
++      if (fs.existsSync(srtAbsPath)) fs.rmSync(srtAbsPath, { force: true });
++    }
++
++    // 4. Write 5-platform copy file
++    if (Array.isArray(project.platforms)) {
++      const copyText = project.platforms
++        .map(
++          (p) =>
++            `=== ${p.label} [${p.ratio}] ===\n标题: ${p.title}\n\n${p.caption}\n\n标签: ${(
++              p.hashtags || []
++            ).join(' ')}\n`
++        )
++        .join('\n----------------------------------------\n\n');
++      const copyOut = path.join(outDir, 'platforms_copy.txt');
++      fs.writeFileSync(copyOut, copyText, 'utf8');
++      console.log(`[render-mtv] 5-Platform Copy -> ${copyOut}`);
++    }
++
++    console.log(`[render-mtv] All deliverables ready in ${outDir}`);
++  } finally {
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++}
++
++main().catch((err) => {
++  console.error('[render-mtv] Failed:', err.message || err);
++  process.exit(1);
++});
