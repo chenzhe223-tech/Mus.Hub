@@ -78,6 +78,8 @@ import {
 interface StudioViewProps {
   song: Song;
   songs: Song[];
+  platformSongs?: Song[];
+  standaloneMode?: boolean;
   config: PosterConfig;
   activePalette: Palette;
   isPlaying: boolean;
@@ -156,6 +158,8 @@ type ControlSubTab = 'style' | 'music' | 'details' | 'promo';
 export const StudioView: React.FC<StudioViewProps> = ({
   song,
   songs,
+  platformSongs = [],
+  standaloneMode = false,
   config,
   activePalette,
   isPlaying,
@@ -177,11 +181,11 @@ export const StudioView: React.FC<StudioViewProps> = ({
   const coverImageRef = useRef<HTMLImageElement | null>(null);
   const tracklistRef = useRef<HTMLDivElement | null>(null);
   const hasAutoLoadedRef = useRef(false);
-  const [subTab, setSubTab] = useState<ControlSubTab>('style');
+  const [subTab, setSubTab] = useState<ControlSubTab>(standaloneMode ? 'music' : 'style');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSearchTerm, setActiveSearchTerm] = useState('');
-  const [activeChannel, setActiveChannel] = useState<DiscoverCategoryId | null>('curated');
-  const [searchStatus, setSearchStatus] = useState('四源全网曲库 · 实时榜单 + 任意搜歌');
+  const [activeChannel, setActiveChannel] = useState<DiscoverCategoryId | 'platform_originals' | null>('curated');
+  const [searchStatus, setSearchStatus] = useState('四源全网曲库 · 平台自制原曲 + 实时榜单');
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingChannel, setIsLoadingChannel] = useState(false);
   const [searchOffset, setSearchOffset] = useState(0);
@@ -884,14 +888,22 @@ export const StudioView: React.FC<StudioViewProps> = ({
 
       {/* Left Column: Tactile Console Deck */}
       <section className="order-2 lg:order-1 lg:col-span-5 xl:col-span-5 space-y-4">
-        {/* Console Mode Tabs */}
+        {/* Console Mode Tabs (Standalone Poster Module uses A选曲-B版式-C文案-D宣发策划) */}
         <div className="hi-fi-panel rounded-xl p-1 grid grid-cols-4 gap-1">
-          {[
-            { id: 'style' as const, code: 'A', label: '版式' },
-            { id: 'music' as const, code: 'B', label: '选曲' },
-            { id: 'details' as const, code: 'C', label: '文案' },
-            { id: 'promo' as const, code: 'D', label: '宣发策划' },
-          ].map((tab) => {
+          {(standaloneMode
+            ? [
+                { id: 'music' as const, code: 'A', label: '选曲' },
+                { id: 'style' as const, code: 'B', label: '版式' },
+                { id: 'details' as const, code: 'C', label: '文案' },
+                { id: 'promo' as const, code: 'D', label: '宣发策划' },
+              ]
+            : [
+                { id: 'style' as const, code: 'A', label: '版式' },
+                { id: 'music' as const, code: 'B', label: '选曲' },
+                { id: 'details' as const, code: 'C', label: '文案' },
+                { id: 'promo' as const, code: 'D', label: '宣发策划' },
+              ]
+          ).map((tab) => {
             const active = subTab === tab.id;
             return (
               <button
@@ -1230,6 +1242,32 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  disabled={isLoadingChannel || isSearching}
+                  onClick={() => {
+                    setActiveSearchTerm('');
+                    setHasMore(false);
+                    setActiveChannel('platform_originals');
+                    if (platformSongs.length > 0) {
+                      onUpdateSongs(platformSongs);
+                      if (tracklistRef.current) tracklistRef.current.scrollTop = 0;
+                      setSearchStatus(
+                        `平台自制原曲 · 共 ${platformSongs.length} 首（含制造台、资产库母带与 Inbox 完整曲）`
+                      );
+                    } else {
+                      setSearchStatus('平台自制原曲为空，可先在制造台创作或将完整歌曲放入本地 Inbox');
+                      showToast('暂无平台自制曲目，可在制造台创作或扫描本地 Inbox');
+                    }
+                  }}
+                  className={`px-2.5 py-1 rounded-md text-xs border transition disabled:opacity-50 font-medium ${
+                    activeChannel === 'platform_originals' && !activeSearchTerm
+                      ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
+                      : 'bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-border)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]'
+                  }`}
+                >
+                  平台自制原曲 ({platformSongs.length})
+                </button>
                 {DISCOVER_CHANNELS.map((ch) => {
                   const active = activeChannel === ch.id && !activeSearchTerm;
                   return (

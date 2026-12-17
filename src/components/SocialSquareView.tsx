@@ -11,9 +11,10 @@ import {
   Search,
   Send,
   Share2,
+  Sparkles,
   X,
 } from 'lucide-react';
-import type { SocialPost, UserProfile } from '../types';
+import type { SocialPost, Song, UserProfile } from '../types';
 import { MOOD_TAGS, TEMPLATES } from '../data/curated';
 import { generatePosterThumbnail } from '../utils/thumbnail';
 import { PosterCanvas } from './PosterCanvas';
@@ -29,6 +30,7 @@ interface SocialSquareViewProps {
   onToggleSave: (postId: string) => void;
   onAddComment: (postId: string, content: string) => void;
   onRemixStyle: (post: SocialPost) => void;
+  onExtractSongDna?: (song: Song) => void;
   onOpenLandingForPost: (post: SocialPost) => void;
   onGoToStudio: () => void;
   showToast: (msg: string) => void;
@@ -53,6 +55,7 @@ export const SocialSquareView: React.FC<SocialSquareViewProps> = ({
   onToggleSave,
   onAddComment,
   onRemixStyle,
+  onExtractSongDna,
   onOpenLandingForPost,
   onGoToStudio,
   showToast,
@@ -234,18 +237,34 @@ export const SocialSquareView: React.FC<SocialSquareViewProps> = ({
 
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/72 via-black/20 to-transparent" />
 
-                  {/* Remix Pill */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onRemixStyle(post);
-                    }}
-                    className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#181512]/85 hover:bg-[#fffdf9] hover:text-[#181512] text-[#f5efe6] border border-white/20 backdrop-blur-sm transition"
-                  >
-                    <Copy className="w-3 h-3" />
-                    做同款
-                  </button>
+                  {/* Remix & Song DNA Pills */}
+                  <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                    {onExtractSongDna && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onExtractSongDna(post.song);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-[#181512]/85 hover:bg-[var(--accent)] hover:text-[#11100e] text-[#f5efe6] border border-white/20 backdrop-blur-sm transition"
+                        title="AI 拆解这首歌的曲风与情绪基因并送入制造台"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        拆基因
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemixStyle(post);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#181512]/85 hover:bg-[#fffdf9] hover:text-[#181512] text-[#f5efe6] border border-white/20 backdrop-blur-sm transition"
+                    >
+                      <Copy className="w-3 h-3" />
+                      做同款
+                    </button>
+                  </div>
 
                   {/* Turntable Play Button */}
                   <button

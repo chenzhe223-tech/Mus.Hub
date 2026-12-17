@@ -8,12 +8,70 @@ const KEYS = {
   theme: 'sparkme_theme_v1',
 };
 
+export interface UiThemeMeta {
+  id: UiTheme;
+  label: string;
+  shortLabel: string;
+  editionTag: string;
+  description: string;
+  isDark: boolean;
+  swatches: [string, string, string];
+}
+
+export const UI_THEMES: UiThemeMeta[] = [
+  {
+    id: 'vinyl-noir',
+    label: '黑胶暗房',
+    shortLabel: '黑胶',
+    editionTag: 'ANALOG DARKROOM PRESS',
+    description: '炭黑胶片底与拉丝黄铜琥珀金，午夜录音棚质感',
+    isDark: true,
+    swatches: ['#0c0b0a', '#181613', '#d4a359'],
+  },
+  {
+    id: 'sunlit-press',
+    label: '日光厂牌',
+    shortLabel: '日光',
+    editionTag: 'SUNLIT INDEPENDENT PRESS',
+    description: '手工棉纸暖白配赤陶朱砂，独立唱片杂志纸本感',
+    isDark: false,
+    swatches: ['#f7f1e5', '#fffdf8', '#c8522b'],
+  },
+  {
+    id: 'tape-studio',
+    label: '开盘磁带机',
+    shortLabel: '磁带',
+    editionTag: 'REEL-TO-REEL CONSOLE',
+    description: '钛灰工业机箱配 VU 表赤橙与翠绿信号灯，模拟硬件控',
+    isDark: true,
+    swatches: ['#131615', '#1c211f', '#e26d3a'],
+  },
+  {
+    id: 'celadon-mist',
+    label: '青瓷留白',
+    shortLabel: '青瓷',
+    editionTag: 'CELADON STUDIO EDITION',
+    description: '温润天青宣纸与霁青黛墨，东方建筑克制呼吸感',
+    isDark: false,
+    swatches: ['#edf1ee', '#f9fbf9', '#35645c'],
+  },
+];
+
+export function getThemeMeta(theme: UiTheme): UiThemeMeta {
+  return UI_THEMES.find((item) => item.id === theme) || UI_THEMES[0];
+}
+
 export function loadTheme(): UiTheme {
   try {
     const raw = localStorage.getItem(KEYS.theme);
-    return raw === 'dark' ? 'dark' : 'light';
+    if (raw === 'vinyl-noir' || raw === 'sunlit-press' || raw === 'tape-studio' || raw === 'celadon-mist') {
+      return raw;
+    }
+    if (raw === 'light') return 'sunlit-press';
+    if (raw === 'dark') return 'vinyl-noir';
+    return 'vinyl-noir';
   } catch {
-    return 'light';
+    return 'vinyl-noir';
   }
 }
 

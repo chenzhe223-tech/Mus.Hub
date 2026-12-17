@@ -56,7 +56,7 @@ export type TemplateId =
 
 export type RatioId = '3:4' | '9:16' | '1:1' | '4:5';
 
-export type UiTheme = 'dark' | 'light';
+export type UiTheme = 'vinyl-noir' | 'sunlit-press' | 'tape-studio' | 'celadon-mist';
 
 export type PaletteKey =
   | 'auto'
@@ -172,4 +172,4 @@ export interface DraftItem {
   savedAt: number;
 }
 
-export type AppTab = 'studio' | 'square' | 'library' | 'creator';
+export type AppTab = 'hub' | 'artists' | 'workbench' | 'studio' | 'vault' | 'discover';

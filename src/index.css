@@ -1,72 +1,170 @@
 @import "tailwindcss";
 
 @layer base {
-  :root {
+  /* 01. Vinyl Noir — 黑胶暗房（默认典藏暗色） */
+  :root,
+  :root[data-theme="vinyl-noir"] {
     color-scheme: dark;
     --bg-canvas: #0c0b0a;
-    --bg-header: rgba(12, 11, 10, 0.92);
+    --bg-header: rgba(12, 11, 10, 0.9);
+    --bg-rail: #100f0d;
+    --bg-dock: rgba(16, 15, 13, 0.94);
     --bg-panel: #141311;
-    --bg-stage-top: #161412;
+    --bg-stage-top: #171513;
     --bg-stage-bot: #100f0d;
-    --bg-elevated: #1f1c18;
-    --bg-inset: #0e0d0b;
-    --bg-hover: #1b1916;
+    --bg-elevated: #201d19;
+    --bg-inset: #0d0c0a;
+    --bg-hover: #1c1916;
 
     --ink-primary: #f2ede4;
-    --ink-secondary: #a1998c;
-    --ink-muted: #736b60;
+    --ink-secondary: #a59d90;
+    --ink-muted: #756d61;
 
     --accent: #d4a359;
-    --accent-hover: #e0b168;
-    --accent-soft: rgba(212, 163, 89, 0.14);
-    --accent-border: rgba(212, 163, 89, 0.55);
+    --accent-hover: #e2b46b;
+    --accent-2: #8c9e82;
+    --accent-soft: rgba(212, 163, 89, 0.13);
+    --accent-border: rgba(212, 163, 89, 0.48);
     --accent-ink: #11100e;
     --heart: #d94e34;
+    --meter-ok: #7fa87a;
+    --meter-warn: #d4944a;
 
     --btn-primary-bg: #f2ede4;
     --btn-primary-hover: #ffffff;
     --btn-primary-ink: #11100e;
 
-    --line-subtle: rgba(242, 237, 228, 0.09);
+    --line-subtle: rgba(242, 237, 228, 0.085);
     --line-strong: rgba(242, 237, 228, 0.18);
-    --dot-color: rgba(242, 237, 228, 0.028);
-    --stage-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 24px 60px -20px rgba(0, 0, 0, 0.75);
-    --inset-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    --dot-color: rgba(242, 237, 228, 0.032);
+    --ambient-glow: radial-gradient(62% 44% at 50% 0%, rgba(212, 163, 89, 0.07) 0%, transparent 72%);
+    --stage-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 24px 60px -22px rgba(0, 0, 0, 0.78);
+    --inset-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.48);
     --poster-shadow: 0 34px 70px -22px rgba(0, 0, 0, 0.88), 0 12px 24px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(242, 237, 228, 0.1);
   }
 
+  /* 02. Sunlit Press — 日光厂牌（暖阳棉纸独立出版感） */
+  :root[data-theme="sunlit-press"],
   :root[data-theme="light"] {
     color-scheme: light;
-    --bg-canvas: #faf5ec;
-    --bg-header: rgba(250, 245, 236, 0.9);
-    --bg-panel: #fffdf9;
+    --bg-canvas: #f7f1e5;
+    --bg-header: rgba(247, 241, 229, 0.9);
+    --bg-rail: #f2e9d8;
+    --bg-dock: rgba(255, 253, 248, 0.94);
+    --bg-panel: #fffdf8;
     --bg-stage-top: #fffdfa;
-    --bg-stage-bot: #f6efe3;
-    --bg-elevated: #f5ecde;
-    --bg-inset: #f2eadc;
-    --bg-hover: #f7f0e4;
+    --bg-stage-bot: #f4ecde;
+    --bg-elevated: #f1e6d5;
+    --bg-inset: #efe6d7;
+    --bg-hover: #f6eedf;
 
-    --ink-primary: #221c16;
-    --ink-secondary: #5f5346;
-    --ink-muted: #8f8273;
+    --ink-primary: #211b15;
+    --ink-secondary: #5d5144;
+    --ink-muted: #8c7e6e;
 
-    --accent: #d96236;
-    --accent-hover: #e57145;
-    --accent-soft: rgba(217, 98, 54, 0.11);
-    --accent-border: rgba(217, 98, 54, 0.5);
-    --accent-ink: #fffdf9;
-    --heart: #e04a3a;
+    --accent: #c8522b;
+    --accent-hover: #db6037;
+    --accent-2: #4b735f;
+    --accent-soft: rgba(200, 82, 43, 0.1);
+    --accent-border: rgba(200, 82, 43, 0.45);
+    --accent-ink: #fffdf8;
+    --heart: #d94636;
+    --meter-ok: #3e7a58;
+    --meter-warn: #c47629;
 
-    --btn-primary-bg: #221c16;
+    --btn-primary-bg: #211b15;
     --btn-primary-hover: #382e24;
-    --btn-primary-ink: #fffdf9;
+    --btn-primary-ink: #fffdf8;
 
-    --line-subtle: rgba(34, 28, 22, 0.09);
-    --line-strong: rgba(34, 28, 22, 0.18);
-    --dot-color: rgba(168, 120, 66, 0.08);
-    --stage-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 20px 50px -22px rgba(120, 82, 38, 0.18);
-    --inset-shadow: inset 0 1px 3px rgba(96, 68, 36, 0.09);
-    --poster-shadow: 0 28px 56px -18px rgba(84, 56, 28, 0.34), 0 10px 22px -8px rgba(84, 56, 28, 0.18), 0 0 0 1px rgba(34, 28, 22, 0.08);
+    --line-subtle: rgba(33, 27, 21, 0.095);
+    --line-strong: rgba(33, 27, 21, 0.2);
+    --dot-color: rgba(140, 102, 58, 0.085);
+    --ambient-glow: radial-gradient(64% 42% at 50% 0%, rgba(200, 82, 43, 0.055) 0%, transparent 72%);
+    --stage-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 20px 50px -22px rgba(108, 74, 34, 0.16);
+    --inset-shadow: inset 0 1px 3px rgba(96, 68, 36, 0.1);
+    --poster-shadow: 0 28px 56px -18px rgba(84, 56, 28, 0.3), 0 10px 22px -8px rgba(84, 56, 28, 0.16), 0 0 0 1px rgba(33, 27, 21, 0.08);
+  }
+
+  /* 03. Tape Studio — 开盘磁带机（Studer / Braun 工业模拟硬件质感） */
+  :root[data-theme="tape-studio"] {
+    color-scheme: dark;
+    --bg-canvas: #131615;
+    --bg-header: rgba(19, 22, 21, 0.92);
+    --bg-rail: #171b1a;
+    --bg-dock: rgba(21, 25, 24, 0.95);
+    --bg-panel: #1b201e;
+    --bg-stage-top: #1e2422;
+    --bg-stage-bot: #161a18;
+    --bg-elevated: #252c29;
+    --bg-inset: #101312;
+    --bg-hover: #222826;
+
+    --ink-primary: #e8ecea;
+    --ink-secondary: #9aa7a1;
+    --ink-muted: #6c7973;
+
+    --accent: #e26d3a;
+    --accent-hover: #ef7e4d;
+    --accent-2: #6ea87f;
+    --accent-soft: rgba(226, 109, 58, 0.14);
+    --accent-border: rgba(226, 109, 58, 0.5);
+    --accent-ink: #111413;
+    --heart: #e25546;
+    --meter-ok: #6ea87f;
+    --meter-warn: #e0a143;
+
+    --btn-primary-bg: #e8ecea;
+    --btn-primary-hover: #ffffff;
+    --btn-primary-ink: #131615;
+
+    --line-subtle: rgba(232, 236, 234, 0.09);
+    --line-strong: rgba(232, 236, 234, 0.2);
+    --dot-color: rgba(170, 195, 182, 0.045);
+    --ambient-glow: radial-gradient(58% 40% at 50% 0%, rgba(110, 168, 127, 0.065) 0%, transparent 72%);
+    --stage-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 24px 56px -20px rgba(0, 0, 0, 0.74);
+    --inset-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.52);
+    --poster-shadow: 0 32px 64px -20px rgba(0, 0, 0, 0.85), 0 10px 22px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(232, 236, 234, 0.1);
+  }
+
+  /* 04. Celadon Mist — 青瓷留白（东方宣纸与霁青建筑美学） */
+  :root[data-theme="celadon-mist"] {
+    color-scheme: light;
+    --bg-canvas: #edf1ee;
+    --bg-header: rgba(237, 241, 238, 0.9);
+    --bg-rail: #e5ebe7;
+    --bg-dock: rgba(249, 251, 249, 0.94);
+    --bg-panel: #f8faf8;
+    --bg-stage-top: #fbfdfb;
+    --bg-stage-bot: #e7ede9;
+    --bg-elevated: #e2e9e4;
+    --bg-inset: #e4ebe6;
+    --bg-hover: #eaf0ec;
+
+    --ink-primary: #1a2422;
+    --ink-secondary: #4e5e5a;
+    --ink-muted: #7c8d88;
+
+    --accent: #35645c;
+    --accent-hover: #2b544d;
+    --accent-2: #b57a3c;
+    --accent-soft: rgba(53, 100, 92, 0.1);
+    --accent-border: rgba(53, 100, 92, 0.42);
+    --accent-ink: #f8faf8;
+    --heart: #c84b42;
+    --meter-ok: #35645c;
+    --meter-warn: #b57a3c;
+
+    --btn-primary-bg: #1a2422;
+    --btn-primary-hover: #2a3a37;
+    --btn-primary-ink: #f8faf8;
+
+    --line-subtle: rgba(26, 36, 34, 0.09);
+    --line-strong: rgba(26, 36, 34, 0.2);
+    --dot-color: rgba(53, 100, 92, 0.075);
+    --ambient-glow: radial-gradient(62% 40% at 50% 0%, rgba(53, 100, 92, 0.06) 0%, transparent 72%);
+    --stage-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 20px 48px -22px rgba(26, 48, 44, 0.14);
+    --inset-shadow: inset 0 1px 3px rgba(26, 48, 44, 0.09);
+    --poster-shadow: 0 28px 54px -18px rgba(26, 48, 44, 0.24), 0 10px 22px -8px rgba(26, 48, 44, 0.12), 0 0 0 1px rgba(26, 36, 34, 0.08);
   }
 
   body {
@@ -79,8 +177,11 @@
 }
 
 .studio-grain {
-  background-image: radial-gradient(var(--dot-color) 1px, transparent 0);
-  background-size: 24px 24px;
+  background-image:
+    var(--ambient-glow),
+    radial-gradient(var(--dot-color) 1px, transparent 0);
+  background-size: 100% 420px, 24px 24px;
+  background-repeat: no-repeat, repeat;
 }
 
 .font-editorial {
@@ -89,6 +190,18 @@
 
 .font-tech {
   font-family: "SFMono-Regular", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.editorial-rule {
+  border-color: var(--line-subtle);
+}
+
+.tactile-key {
+  transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.tactile-key:active {
+  transform: translateY(1px);
 }
 
 .hi-fi-panel {

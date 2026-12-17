@@ -448,5 +448,77 @@ export async function handleAiVoiceRequest(
     );
   }
 
+  if (url.pathname === '/api/artist/voice-convert') {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204 });
+    }
+    if (request.method !== 'POST') {
+      return jsonResponse({ error: 'Method Not Allowed' }, 405);
+    }
+
+    const hasVoiceGpu = Boolean(env?.VOICE_CLONE_ENDPOINT);
+    if (!hasVoiceGpu) {
+      return jsonResponse(
+        {
+          configured: false,
+          error:
+            '当前尚未配置 Seed-VC 固定声纹 GPU 服务（VOICE_CLONE_ENDPOINT）。可按 docs/API_SETUP_GUIDE.md 部署 ai-gpu-worker/seed_vc_worker.py，或先使用「Flow 固定声纹锁 DNA」出曲。',
+        },
+        200
+      );
+    }
+
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      return jsonResponse({ error: '请以 multipart/form-data 上传源音频与歌手声纹样本' }, 400);
+    }
+
+    const sourceFile = form.get('sourceAudio');
+    const voiceFile = form.get('voiceSample');
+    if (!(sourceFile instanceof File) || sourceFile.size < 2048) {
+      return jsonResponse({ error: '请先选择待转换的歌曲/人声干声音频' }, 400);
+    }
+    if (!(voiceFile instanceof File) || voiceFile.size < 2048) {
+      return jsonResponse({ error: '请先为该 AI 歌手绑定 10~30 秒固定声纹基准样本' }, 400);
+    }
+
+    const [sourceBuf, voiceBuf] = await Promise.all([
+      sourceFile.arrayBuffer(),
+      voiceFile.arrayBuffer(),
+    ]);
+
+    const sourceHex = Array.from(new Uint8Array(sourceBuf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    const voiceB64 = arrayBufferToBase64(voiceBuf);
+
+    const cloned = await convertSingingVoiceOnGpu({
+      sourceAudioHex: sourceHex,
+      voiceSampleBase64: voiceB64,
+      voiceMimeType: voiceFile.type || 'audio/wav',
+      endpoint: env!.VOICE_CLONE_ENDPOINT!,
+      secret: env?.VOICE_CLONE_SECRET,
+    });
+
+    if (!cloned.ok) {
+      return jsonResponse(
+        { configured: true, ok: false, error: cloned.error || '固定声纹转换失败' },
+        502
+      );
+    }
+
+    return jsonResponse(
+      {
+        configured: true,
+        ok: true,
+        audioUrl: cloned.audioDataUrl || cloned.audioUrl,
+      },
+      200,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
   return null;
 }

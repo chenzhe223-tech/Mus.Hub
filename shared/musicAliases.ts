@@ -153,6 +153,29 @@ const RAW_ARTIST_ALIASES: Record<string, { trad: string; en: string; zh?: string
   汪峰: { trad: '汪峰', en: 'Wang Feng', isChineseArtist: true },
   陈粒: { trad: '陳粒', en: 'Chen Li', isChineseArtist: true },
   于文文: { trad: '于文文', en: 'Kelly Yu', isChineseArtist: true },
+  // Singapore, Malaysia & Greater China Mandopop/Cantopop expansion
+  光良: { trad: '光良', en: 'Michael Wong', isChineseArtist: true },
+  品冠: { trad: '品冠', en: 'Victor Wong', isChineseArtist: true },
+  曹格: { trad: '曹格', en: 'Gary Chaw', isChineseArtist: true },
+  阿杜: { trad: '阿杜', en: 'A-Do', isChineseArtist: true },
+  陈洁仪: { trad: '陳潔儀', en: 'Kit Chan', isChineseArtist: true },
+  许美静: { trad: '許美靜', en: 'Mavis Hee', isChineseArtist: true },
+  蔡淳佳: { trad: '蔡淳佳', en: 'Joi Chua', isChineseArtist: true },
+  林宇中: { trad: '林宇中', en: 'Rynn Lim', isChineseArtist: true },
+  黄明志: { trad: '黃明志', en: 'Namewee', isChineseArtist: true },
+  菲道尔: { trad: '菲道爾', en: 'Firdhaus', isChineseArtist: true },
+  尤长靖: { trad: '尤長靖', en: 'Azora Chin', isChineseArtist: true },
+  巫启贤: { trad: '巫啟賢', en: 'Eric Moo', isChineseArtist: true },
+  周华健: { trad: '周華健', en: 'Wakin Chau', isChineseArtist: true },
+  李克勤: { trad: '李克勤', en: 'Hacken Lee', isChineseArtist: true },
+  谢安琪: { trad: '謝安琪', en: 'Kay Tse', isChineseArtist: true },
+  卫兰: { trad: '衛蘭', en: 'Janice Vidal', isChineseArtist: true },
+  侧田: { trad: '側田', en: 'Justin Lo', isChineseArtist: true },
+  郑中基: { trad: '鄭中基', en: 'Ronald Cheng', isChineseArtist: true },
+  范晓萱: { trad: '范曉萱', en: 'Mavis Fan', isChineseArtist: true },
+  林志炫: { trad: '林志炫', en: 'Terry Lin', isChineseArtist: true },
+  张宇: { trad: '張宇', en: 'Phil Chang', isChineseArtist: true },
+  齐秦: { trad: '齊秦', en: 'Chyi Chin', isChineseArtist: true },
   李荣浩_alt: { trad: '李榮浩', en: 'Li Ronghao', zh: '李荣浩', isChineseArtist: true },
   张惠妹_alt: { trad: '張惠妹', en: 'A-Mei', zh: '张惠妹', isChineseArtist: true },
   邓紫棋_alt: { trad: '鄧紫棋', en: 'GEM', zh: '邓紫棋', isChineseArtist: true },
@@ -504,7 +527,203 @@ const CHINESE_ALBUM_EN_TO_ZH: Record<string, string> = {
   xposed: 'Xposed',
   heartbeat: '新的心跳',
   cityzoo: '摩天动物园',
+  // Expanded Mandopop/SE-Asia/HK/TW album English -> Chinese display overrides
+  stefanie: '同名专辑 Stefanie',
+  start: '自选集',
+  leave: '离开',
+  themoment: '关键时刻',
+  mystoryyoursong: '我的故事，你的歌',
+  fairytale: '童话',
+  tonghua: '童话',
+  courage: '勇气',
+  wingsoflove: '燕尾蝶',
+  kissthefuture: '崇拜',
+  silkroad: '丝路',
+  amphibian: '双栖动物',
+  goodbyeandhello: '再见与你好',
+  musicvoyager: '乐行者',
+  haven: '江南',
+  westside: '西界',
+  sixology: '陆',
+  shessays: '她说',
+  lostnfound: '学不会',
+  messagetou: '伟大的渺小',
+  drifterlikeaghost: '幸存者·如你',
+  happilyeverafter: '重拾_快乐',
+  fayewong: '王菲',
+  fable: '寓言',
+  singing: '唱游',
+  loversandstrangers: '只爱陌生人',
+  tobe: '将爱',
+  magic: '看我72变',
+  castle: '城堡',
+  jgame: '野蛮游戏',
+  dancingdiva: '舞娘',
+  uglybeauty: '怪美的',
+  secondround: '第二人生',
+  poetryofthefuture: '后青春期的诗',
+  historyoftomorrow: '自传',
+  tohebe: 'To Hebe',
+  mylove: 'My Love',
+  insignificance: '渺小',
+  daybyday: '日常',
+  timewilltell: '无人知晓',
+  mysteryguest: '神秘嘉宾',
+  sensesaround: '感官/世界',
+  perfectlife: '美妙生活',
+  fiction: '大小说家',
+  sellsoul: '今日营业中',
 };
+
+/**
+ * Multi-form artist search shortcuts: Chinese short names, pinyin (spaced & compact),
+ * English stage names, and initials -> canonical Chinese artist key in RAW_ARTIST_ALIASES.
+ */
+const CHINESE_ARTIST_SHORTCUTS: Record<string, string> = {
+  // 孙燕姿 (Singapore)
+  燕姿: '孙燕姿',
+  'sun yanzi': '孙燕姿',
+  sunyanzi: '孙燕姿',
+  yanzi: '孙燕姿',
+  'yanzi sun': '孙燕姿',
+  'stefanie sun': '孙燕姿',
+  stefanie: '孙燕姿',
+  syz: '孙燕姿',
+  // 周杰伦 (Taiwan)
+  杰伦: '周杰伦',
+  周董: '周杰伦',
+  'zhou jielun': '周杰伦',
+  zhoujielun: '周杰伦',
+  jielun: '周杰伦',
+  'jay chou': '周杰伦',
+  jaychou: '周杰伦',
+  zjl: '周杰伦',
+  // 林俊杰 (Singapore)
+  俊杰: '林俊杰',
+  'lin junjie': '林俊杰',
+  linjunjie: '林俊杰',
+  junjie: '林俊杰',
+  'jj lin': '林俊杰',
+  jjlin: '林俊杰',
+  ljj: '林俊杰',
+  // 陈奕迅 (Hong Kong)
+  奕迅: '陈奕迅',
+  'chen yixun': '陈奕迅',
+  chenyixun: '陈奕迅',
+  'eason chan': '陈奕迅',
+  eason: '陈奕迅',
+  cyx: '陈奕迅',
+  // 梁静茹 (Malaysia)
+  静茹: '梁静茹',
+  'liang jingru': '梁静茹',
+  liangjingru: '梁静茹',
+  'fish leong': '梁静茹',
+  ljr: '梁静茹',
+  // 蔡健雅 (Singapore)
+  健雅: '蔡健雅',
+  'cai jianya': '蔡健雅',
+  caijianya: '蔡健雅',
+  'tanya chua': '蔡健雅',
+  cjy: '蔡健雅',
+  // 戴佩妮 / 光良 / 品冠 / 曹格 / 阿杜 / 陈洁仪 / 许美静 / 蔡淳佳 / 黄明志 / 菲道尔 (MY/SG)
+  佩妮: '戴佩妮',
+  'dai peini': '戴佩妮',
+  'penny tai': '戴佩妮',
+  'guang liang': '光良',
+  guangliang: '光良',
+  'michael wong': '光良',
+  'pin guan': '品冠',
+  pinguan: '品冠',
+  'victor wong': '品冠',
+  'cao ge': '曹格',
+  caoge: '曹格',
+  'gary chaw': '曹格',
+  'a du': '阿杜',
+  'a-do': '阿杜',
+  洁仪: '陈洁仪',
+  'chen jieyi': '陈洁仪',
+  'kit chan': '陈洁仪',
+  美静: '许美静',
+  'xu meijing': '许美静',
+  'mavis hee': '许美静',
+  淳佳: '蔡淳佳',
+  'cai chunjia': '蔡淳佳',
+  'joi chua': '蔡淳佳',
+  'huang mingzhi': '黄明志',
+  namewee: '黄明志',
+  firdhaus: '菲道尔',
+  // 邓紫棋 / 王菲 / 蔡依林 / 张惠妹 / 五月天 / 田馥甄 / 林宥嘉 / 陶喆 / 方大同 / 王力宏 / 张学友 / 张韶涵
+  紫棋: '邓紫棋',
+  'deng ziqi': '邓紫棋',
+  dengziqi: '邓紫棋',
+  'g.e.m.': '邓紫棋',
+  'g.e.m': '邓紫棋',
+  gem: '邓紫棋',
+  dzq: '邓紫棋',
+  'wang fei': '王菲',
+  wangfei: '王菲',
+  'faye wong': '王菲',
+  依林: '蔡依林',
+  'cai yilin': '蔡依林',
+  caiyilin: '蔡依林',
+  'jolin tsai': '蔡依林',
+  jolin: '蔡依林',
+  阿妹: '张惠妹',
+  'zhang huimei': '张惠妹',
+  amei: '张惠妹',
+  'a-mei': '张惠妹',
+  'wu yue tian': '五月天',
+  wuyuetian: '五月天',
+  mayday: '五月天',
+  馥甄: '田馥甄',
+  'tian fuzhen': '田馥甄',
+  'hebe tien': '田馥甄',
+  hebe: '田馥甄',
+  宥嘉: '林宥嘉',
+  'lin youjia': '林宥嘉',
+  'yoga lin': '林宥嘉',
+  'tao zhe': '陶喆',
+  taozhe: '陶喆',
+  'david tao': '陶喆',
+  大同: '方大同',
+  'fang datong': '方大同',
+  'khalil fong': '方大同',
+  力宏: '王力宏',
+  'wang lihong': '王力宏',
+  'leehom wang': '王力宏',
+  leehom: '王力宏',
+  学友: '张学友',
+  'zhang xueyou': '张学友',
+  'jacky cheung': '张学友',
+  韶涵: '张韶涵',
+  'zhang shaohan': '张韶涵',
+  'angela zhang': '张韶涵',
+  文蔚: '莫文蔚',
+  'mo wenwei': '莫文蔚',
+  'karen mok': '莫文蔚',
+  若英: '刘若英',
+  'liu ruoying': '刘若英',
+  'rene liu': '刘若英',
+  国荣: '张国荣',
+  'leslie cheung': '张国荣',
+  华仔: '刘德华',
+  'andy lau': '刘德华',
+  // 大陆热门华语歌手
+  'zhou shen': '周深',
+  zhoushen: '周深',
+  之谦: '薛之谦',
+  'xue zhiqian': '薛之谦',
+  'joker xue': '薛之谦',
+  'mao buyi': '毛不易',
+  maobuyi: '毛不易',
+  荣浩: '李荣浩',
+  'li ronghao': '李荣浩',
+  lironghao: '李荣浩',
+};
+
+const SORTED_SHORTCUT_KEYS = Object.keys(CHINESE_ARTIST_SHORTCUTS).sort(
+  (a, b) => b.length - a.length
+);
 
 const SONG_TITLE_HINTS: Record<string, { trad: string; en: string }> = {
   逆光: { trad: '孫燕姿 逆光', en: 'Stefanie Sun 逆光' },
@@ -728,7 +947,30 @@ export interface ExpandedMusicQuery {
 }
 
 export function expandMusicQuery(cleaned: string): ExpandedMusicQuery {
-  const primary = cleaned.trim();
+  let primary = cleaned.trim();
+  const lowerInitial = primary.toLowerCase();
+
+  // 0. Resolve Chinese artist short names, pinyin, initials, and English stage names
+  //    e.g. "燕姿" / "sun yanzi" / "syz" / "Stefanie Sun" -> canonical "孙燕姿"
+  for (const skey of SORTED_SHORTCUT_KEYS) {
+    const isAscii = /^[a-z0-9.\-\s]+$/i.test(skey);
+    if (isAscii) {
+      const escaped = skey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`(^|\\s)${escaped}(\\s|$)`, 'i');
+      if (re.test(lowerInitial)) {
+        const canonicalZh = CHINESE_ARTIST_SHORTCUTS[skey];
+        primary = primary.replace(re, `$1${canonicalZh}$2`).trim();
+        break;
+      }
+    } else if (lowerInitial.includes(skey)) {
+      const canonicalZh = CHINESE_ARTIST_SHORTCUTS[skey];
+      if (!primary.includes(canonicalZh)) {
+        primary = primary.replace(skey, canonicalZh).trim();
+      }
+      break;
+    }
+  }
+
   const lower = primary.toLowerCase();
 
   let trad = primary;

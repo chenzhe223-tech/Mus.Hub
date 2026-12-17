@@ -110,6 +110,7 @@ class SparkAudioEngine {
   private synthInterval: number | null = null;
   private synthStep = 0;
   private playing = false;
+  private loopEnabled = false;
   private currentSongId: string | null = null;
   private startedAt = 0;
   private mode: 'track' | 'synth' = 'synth';
@@ -205,6 +206,30 @@ class SparkAudioEngine {
 
   getCurrentSongId(): string | null {
     return this.currentSongId;
+  }
+
+  isLoopEnabled(): boolean {
+    return this.loopEnabled;
+  }
+
+  setLoopEnabled(next: boolean): void {
+    this.loopEnabled = next;
+    if (this.nativeAudio) {
+      this.nativeAudio.loop = next;
+    }
+    this.emit();
+  }
+
+  seekRatio(ratio: number): void {
+    const clamped = Math.min(0.98, Math.max(0, ratio));
+    if (
+      this.nativeAudio &&
+      Number.isFinite(this.nativeAudio.duration) &&
+      this.nativeAudio.duration > 0
+    ) {
+      this.nativeAudio.currentTime = this.nativeAudio.duration * clamped;
+      this.emit();
+    }
   }
 
   getPlaybackMode(): 'track' | 'synth' {
@@ -688,9 +713,10 @@ class SparkAudioEngine {
 
           this.playing = true;
           this.mode = 'track';
+          audio.loop = this.loopEnabled;
 
           audio.onended = () => {
-            if (seq === this.playSeq) this.stop();
+            if (seq === this.playSeq && !this.loopEnabled) this.stop();
           };
           audio.onerror = () => {
             if (seq !== this.playSeq || !this.playing) return;

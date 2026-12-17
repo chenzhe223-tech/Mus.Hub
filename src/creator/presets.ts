@@ -1,13 +1,18 @@
 import type {
   CreatorProject,
+  FlowCreditLedger,
   IndustryScore,
   MtvMode,
   MtvShotItem,
   MusicRecipe,
+  MvTierMode,
   PosterPromptPack,
   QualityCheckItem,
   TempoLevel,
+  VeoQualityMode,
   VideoPlatformPack,
+  VirtualArtist,
+  VisualBible,
   VocalType,
 } from './types';
 
@@ -96,15 +101,54 @@ export const MUSIC_RECIPES: MusicRecipe[] = [
 那把折叠伞还留在门边
 只是身边少了并肩的脚步
 
-[Chorus]
+[Pre-Chorus 1]
+公车驶过积水溅起微光
+旧耳机里循环着那年乐章
+我把未说完的晚安折进衣袋
+迎着冷风慢慢学会不回头看
+
+[Chorus 1]
 又是一个下雨的傍晚
 我站在路口听雨声缓缓
 如果晴天总要等得很晚
 我也会学着一个人勇敢
+把所有遗憾交给晚风吹散
+
+[Verse 2]
+便利店暖灯照亮湿透的肩
+热拿铁雾气模糊了时间
+曾经以为走不出的那条长街
+今夜竟也能走得从容坦然
+
+[Pre-Chorus 2]
+红绿灯变换着城市的呼吸
+心跳在雨声里找到了节拍
+不再追问你停在哪一站台
+我把温柔留给明天的自己
+
+[Chorus 2]
+又是一个下雨的傍晚
+我站在路口看灯火温暖
+就算晴天总要等得很晚
+我也已学会一个人勇敢
+把所有遗憾酿成温柔陪伴
 
 [Bridge]
-雨停以后 街道会映出微光
-那些遗憾 终究会慢慢变轻`,
+雨停以后 街道会映出星光
+湿漉漉的回忆 终究会慢慢晾干
+不必再躲进旧时光的伞下
+下一场晴朗 正在天边发亮
+
+[Final Chorus]
+又是一个下雨的傍晚
+我收起雨伞听心跳缓缓
+如果晴天注定来得很晚
+就让我带着微笑向前看
+每一次告别 都是重逢的开端
+
+[Outro]
+雨声渐远 街灯温柔亮着
+一个人走回家 也能很坦然`,
   },
   {
     id: 'midnight-lofi',
@@ -135,10 +179,50 @@ export const MUSIC_RECIPES: MusicRecipe[] = [
     sampleLyrics: `[Verse 1]
 落日沿着海平线慢慢融化
 收音机正播着旧时代的盛夏
+橘色晚霞掠过后视镜的边
+海风把城市的喧嚣全抛在后面
 
-[Chorus]
+[Pre-Chorus 1]
+油门轻踩节拍跟着浪花起伏
+这一刻不需要目的地和地图
+
+[Chorus 1]
 沿着海岸线一直开到天亮
-晚风把烦恼都吹成星光`,
+晚风把烦恼都吹成星光
+霓虹在远方轻轻摇晃
+这一首复古节奏属于今晚的自由时光
+
+[Verse 2]
+棕榈树影一排排倒退成胶片
+汽水气泡在指尖微微发甜
+车窗外灯塔闪着温柔节拍
+所有犹豫都在此刻彻底打开
+
+[Pre-Chorus 2]
+调大音量让贝斯震动夜晚
+趁着夏夜未央尽情旋转
+
+[Chorus 2]
+沿着海岸线一直开到天亮
+晚风把烦恼都吹成星光
+霓虹在远方轻轻摇晃
+这一首复古节奏陪我们穿过漫长夜航
+
+[Bridge]
+无需追问明天会去向何方
+今晚的月光只照亮自由方向
+合成器滑过微咸的海浪
+把心跳交给这场金色梦乡
+
+[Final Chorus]
+沿着海岸线一直开到天亮
+晚风把烦恼都吹成星光
+霓虹在海面闪闪发光
+让这一刻永远定格在夏夜磁带中央
+
+[Outro]
+收音机渐弱 海浪轻声和唱
+开往日出前的海岸`,
   },
   {
     id: 'guofeng-mist',
@@ -155,10 +239,50 @@ export const MUSIC_RECIPES: MusicRecipe[] = [
     sampleLyrics: `[Verse 1]
 青石板路落下一场江南雨
 墨色晕开千年前的诗句
+乌篷船摇碎岸边暖色灯影
+古筝一拨 唤醒满城烟景
 
-[Chorus]
+[Pre-Chorus 1]
+纸伞微斜 眉间掠过清风
+半卷残书 写不尽山河梦
+
+[Chorus 1]
 风起云涌处 琴声破长空
-一念入山水 万象在心中`,
+一念入山水 万象在心中
+烟雨过重楼 墨韵染苍穹
+此去经年 仍见当年明月同
+
+[Verse 2]
+竹林深处听见钟声缓缓落
+石桥流水映着白衣客经过
+半盏清茶敬过往岁月如歌
+提笔落款 将浮沉化作洒脱
+
+[Pre-Chorus 2]
+云雾散开 远峰隐约如画
+一声轻叹 吹皱满池春花
+
+[Chorus 2]
+风起云涌处 琴声破长空
+一念入山水 万象在心中
+烟雨过重楼 墨韵染苍穹
+任凭岁月流转 初心未曾动
+
+[Bridge]
+弦音骤起 似千帆越过沧海
+回首望去 满城灯火皆自在
+不问归期 只凭清风入怀
+天地辽阔 心境自开
+
+[Final Chorus]
+风起云涌处 琴声破长空
+一念入山水 万象在心中
+烟雨落江南 诗意正从容
+一曲清音 传遍万里山川梦
+
+[Outro]
+古筝余韵渐散 烟雨归平静
+唯留一缕清风 伴明月长明`,
   },
   {
     id: 'travel-folk',
@@ -175,10 +299,50 @@ export const MUSIC_RECIPES: MusicRecipe[] = [
     sampleLyrics: `[Verse 1]
 把地图折进背包的夹层
 下一站的风吹过陌生的城
+清晨的雾气漫过山间弯道
+吉他弦轻响 心情刚好
 
-[Chorus]
+[Pre-Chorus 1]
+关掉闹钟把时间交还给云海
+阳光穿过松林照亮前方路牌
+
+[Chorus 1]
 只要路还在脚下延伸
-每段风景都值得认真`,
+每段风景都值得认真
+迎着微风唱给自由的灵魂
+不必急着抵达 远方自有回声
+
+[Verse 2]
+路边小馆飘来咖啡与麦香
+陌生旅人分享沿途的夕阳
+胶片相机定格笑弯的眉眼
+这一刻的轻盈胜过万语千言
+
+[Pre-Chorus 2]
+山谷回荡着清澈的木吉他
+所有疲惫都融化在晚霞
+
+[Chorus 2]
+只要路还在脚下延伸
+每段风景都值得认真
+迎着微风唱给自由的灵魂
+把整片旷野装进心跳的韵律里保存
+
+[Bridge]
+偶尔也会遇到突如其来的阵雨
+躲在木屋屋檐下听天地呼吸
+云开之后彩虹挂在山脊
+出发的意义 就是找回自己
+
+[Final Chorus]
+只要路还在脚下延伸
+每段风景都值得认真
+迎着微风唱给自由的灵魂
+下一程日出 正等我们去见证
+
+[Outro]
+木吉他渐慢 晚风拂过松林
+脚步轻快 走向下一个黎明`,
   },
   {
     id: 'short-video-beat',
@@ -270,6 +434,10 @@ export function parseIdeaIntoProject(
   else if (/轻快|开心|旅行|日落/i.test(text)) tempoLevel = 'upbeat';
   else if (/快|燃|卡点|动感|炸/i.test(text)) tempoLevel = 'energetic';
 
+  // 3b. Detect explicit demo intent (default is ALWAYS full-length commercial song)
+  const wantsDemoExplicitly = /\bdemo\b|小样|片段|短版|试听版|30秒|60秒|一分钟/i.test(text);
+  const songLengthMode = wantsDemoExplicitly ? 'demo' : (current.songLengthMode || 'full');
+
   const safeIdea = stripArtistNamesForSafePrompt(text);
   const titleGuess =
     safeIdea.length <= 10
@@ -294,6 +462,7 @@ export function parseIdeaIntoProject(
     recipeId: recipe.id,
     vocalType,
     tempoLevel,
+    songLengthMode,
     moodText: recipe.mood,
     coreImagery: safeIdea || recipe.visualAtmosphere,
     spiritNote: `用「${recipe.name}」的质感表达：${safeIdea || recipe.mood}`,
@@ -305,10 +474,19 @@ export function parseIdeaIntoProject(
   return next;
 }
 
+export function countSingableLyricLines(lyrics: string): number {
+  return lyrics
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !/^\[.*\]$/.test(line) && !/^\(.*\)$/.test(line)).length;
+}
+
 export function runBriefQualityChecks(project: CreatorProject): QualityCheckItem[] {
   const checks: QualityCheckItem[] = [];
   const idea = project.userIdea.trim();
   const flaggedArtists = detectCopyrightedArtistNames(`${project.userIdea} ${project.coreImagery} ${project.lyrics}`);
+  const lengthMode = project.songLengthMode || 'full';
+  const lyricLineCount = countSingableLyricLines(project.lyrics);
 
   // 1. Theme consistency
   const hasCore = project.coreImagery.trim().length >= 2 && project.title.trim().length >= 1;
@@ -355,7 +533,23 @@ export function runBriefQualityChecks(project: CreatorProject): QualityCheckItem
       : '情绪基调与节奏快慢自然协调',
   });
 
-  // 4. Copyright safety check
+  // 4. Full-song length & lyric volume check (prevents accidental 1-minute short outputs)
+  if (project.vocalType !== 'instrumental') {
+    const isShortForFull = lengthMode === 'full' && lyricLineCount < 16;
+    checks.push({
+      id: 'duration-volume',
+      label: '完整曲目时长与歌词体量',
+      status: isShortForFull ? 'warn' : 'pass',
+      detail:
+        lengthMode === 'demo'
+          ? `当前为短版 Demo 模式（1:00–1:30），有效歌词 ${lyricLineCount} 行`
+          : isShortForFull
+          ? `当前有效歌词仅 ${lyricLineCount} 行（建议 ≥ 20 行含两段主副歌与桥段），过短极易导致 Flow 只唱 1 分多钟`
+          : `完整单曲模式（3:20–3:55）已就绪，有效歌词 ${lyricLineCount} 行`,
+    });
+  }
+
+  // 5. Copyright safety check
   checks.push({
     id: 'copyright-safe',
     label: '防平台版权拦截检查',
@@ -369,34 +563,79 @@ export function runBriefQualityChecks(project: CreatorProject): QualityCheckItem
   return checks;
 }
 
-export function buildAllInOneFlowMusicCommand(project: CreatorProject): string {
+export function buildAllInOneFlowMusicCommand(
+  project: CreatorProject,
+  artist?: VirtualArtist | null
+): string {
   const recipe = MUSIC_RECIPES.find((r) => r.id === project.recipeId) || MUSIC_RECIPES[0];
   const tempoObj = TEMPO_OPTIONS.find((t) => t.id === project.tempoLevel) || TEMPO_OPTIONS[0];
   const safeImagery = stripArtistNamesForSafePrompt(project.coreImagery || project.userIdea);
   const safeTitle = stripArtistNamesForSafePrompt(project.title || 'Untitled');
+  const lengthMode = project.songLengthMode || 'full';
 
   const vocalDirective =
     project.vocalType === 'instrumental'
       ? 'Pure instrumental track, strictly NO vocals, NO singing, NO spoken words.'
+      : artist?.englishVoiceDna
+      ? `[LOCKED ARTIST VOICE IDENTITY · ${artist.consistencyCode}] ${stripArtistNamesForSafePrompt(artist.englishVoiceDna)}`
       : project.vocalType === 'female'
       ? 'Expressive, clear, slightly breathy female Mandarin lead vocal with authentic emotional delivery.'
       : project.vocalType === 'male'
       ? 'Warm, natural, expressive male Mandarin lead vocal with clear pronunciation.'
       : 'Emotional Mandarin male and female duet vocal with rich harmonies in the chorus.';
 
+  const styleLine = project.customGenreLabel?.trim()
+    ? `${project.customGenreLabel.trim()} — ${project.aiEnglishStylePrompt?.trim() || recipe.englishStyleBase}`
+    : project.aiEnglishStylePrompt?.trim() || recipe.englishStyleBase;
+
+  const durationDirective =
+    lengthMode === 'demo'
+      ? 'Target Duration & Format: Concise 70–95 second Demo preview focusing on Verse 1 and Hook Chorus.'
+      : 'Target Duration & Format: FULL-LENGTH commercial studio release, 3:25–3:55 (205–235 seconds). Strictly DO NOT output a short 60–90 second demo, snippet, or early fade-out.';
+
+  const architectureDirective =
+    lengthMode === 'demo'
+      ? 'Production Architecture (Demo): [Intro 6s] -> [Verse 1] -> [Pre-Chorus] -> [Chorus Hook] -> [Clean 6s Outro].'
+      : 'Production Architecture (Full-Length Commercial Arc): [Intro 12–16s] -> [Verse 1] -> [Pre-Chorus 1] -> [Chorus 1] -> [Instrumental Interlude / Turnaround 10–14s] -> [Verse 2] -> [Pre-Chorus 2] -> [Chorus 2] -> [Emotional Bridge / Breakdown] -> [Elevated Final Chorus with lush harmonies] -> [Natural 15s Unclipped Outro Fade].';
+
   const lines: string[] = [
-    `Create a complete, high-fidelity full-length song titled "${safeTitle}".`,
-    `Style & Arrangement: ${project.aiEnglishStylePrompt?.trim() || recipe.englishStyleBase}.`,
+    `[NEW STANDALONE ORIGINAL TRACK · DO NOT EXTEND OR CONTINUE ANY PREVIOUS SONG]`,
+    `Compose a brand-new, completely independent, studio-mastered 48kHz stereo song titled "${safeTitle}". Start from a fresh melody and chord progression (do not continue or remix any prior track).`,
+    durationDirective,
+    `Style & Arrangement: ${styleLine}.`,
     `Tempo: around ${tempoObj.bpm} BPM (${tempoObj.label}).`,
-    `Vocal Direction: ${vocalDirective}`,
+    `Vocal Direction (Consistent Voice Lock): ${vocalDirective}`,
     `Mood & Core Theme: ${project.moodText}. Imagery & story: ${safeImagery}.`,
-    `Production Quality: Clear intro-verse-chorus-outro dynamic arc, memorable chorus hook, crisp clean studio mix, smooth natural ending.`,
+    architectureDirective,
   ];
 
+  if (artist && project.vocalType !== 'instrumental') {
+    lines.push(
+      `Artist Consistency Rule: Match the exact vocalist timbre, register, and delivery of ${artist.consistencyCode} as a NEW independent song in the same artist's album catalog (same voice, completely new melody & song).`
+    );
+  }
+
+  if (project.referenceSourceNote?.trim()) {
+    lines.push(
+      `Audio Reference / Inspiration DNA (no artist imitation, original melody only): ${stripArtistNamesForSafePrompt(project.referenceSourceNote.trim())}.`
+    );
+  }
+
   if (project.vocalType !== 'instrumental' && project.lyrics.trim()) {
-    lines.push('', 'Use the following lyrics verbatim with natural phrasing:', project.lyrics.trim());
+    lines.push(
+      '',
+      lengthMode === 'full'
+        ? 'Perform the complete lyrics below at an unhurried commercial pace with musical breathing room, a full instrumental interlude between Chorus 1 and Verse 2, and a full final chorus + outro so the total track reaches 3:20–3:55:'
+        : 'Use the following lyrics verbatim with natural phrasing:',
+      project.lyrics.trim()
+    );
   } else if (project.vocalType === 'instrumental') {
-    lines.push('', 'Structure: [Intro] -> [Main Motif] -> [Rich Melodic Development] -> [Warm Fade-out Outro].');
+    lines.push(
+      '',
+      lengthMode === 'full'
+        ? 'Full Instrumental Structure (3:25–3:55): [Intro 16s] -> [Theme A] -> [Development & Counter-Melody] -> [Full Climax Peak] -> [Quiet Mid-Bridge Breakdown] -> [Grand Final Restated Theme] -> [Warm 18s Fade-out Outro].'
+        : 'Structure: [Intro] -> [Main Motif] -> [Rich Melodic Development] -> [Warm Fade-out Outro].'
+    );
   }
 
   return lines.join('\n');
@@ -626,4 +865,431 @@ export function formatMmSs(totalSec: number): string {
   const m = Math.floor(s / 60);
   const rem = s % 60;
   return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
+/**
+ * Flow Music Plus (10,000 monthly credits + Veo per-second billing) rule engine
+ */
+export const FLOW_CREDIT_RULES = {
+  songGenerate: 5,
+  sectionRefine: 3,
+  stemSplit: 2,
+  veoPerSec360p: 1,
+  veoPerSec720p: 3,
+};
+
+export function estimateVeoShotCredits(
+  durationSec: number,
+  quality: VeoQualityMode = '720p-master'
+): number {
+  const rate =
+    quality === '360p-draft'
+      ? FLOW_CREDIT_RULES.veoPerSec360p
+      : FLOW_CREDIT_RULES.veoPerSec720p;
+  return Math.max(1, Math.round(durationSec * rate));
+}
+
+export function estimateProjectVideoCredits(
+  shots: MtvShotItem[],
+  quality: VeoQualityMode = '720p-master'
+): number {
+  return shots.reduce((sum, s) => sum + estimateVeoShotCredits(s.durationSec, quality), 0);
+}
+
+export function computeBurnDownPlan(ledger: FlowCreditLedger, daysLeft: number) {
+  const monthlyRemaining = Math.max(0, ledger.monthlyLimit - ledger.usedCredits);
+  const dailyBonusRemaining = Math.max(
+    0,
+    (ledger.dailyBonusLimit ?? 50) - (ledger.dailyBonusUsed ?? 0)
+  );
+  const totalAvailable = monthlyRemaining + dailyBonusRemaining;
+  const dailyTarget = Math.max(10, Math.round(monthlyRemaining / Math.max(1, daysLeft)));
+  const estFullSinglesWithMv = Math.floor(monthlyRemaining / 120); // ~15 audio + ~105 720p MV/promo
+  const estAlbumsOf8 = Math.floor(monthlyRemaining / 600); // 8 tracks + promos
+  const usagePct = Math.min(
+    100,
+    Math.round((ledger.usedCredits / Math.max(1, ledger.monthlyLimit)) * 100)
+  );
+  return {
+    monthlyRemaining,
+    dailyBonusRemaining,
+    totalAvailable,
+    dailyTarget,
+    estSongsOnly: Math.floor(totalAvailable / FLOW_CREDIT_RULES.songGenerate),
+    estFullSinglesWithMv,
+    estAlbumsOf8,
+    usagePct,
+  };
+}
+
+/**
+ * Flow Music (Lyria) conversational section-painting command to avoid full-track re-roll waste.
+ */
+export function buildSectionPaintingCommand(
+  sectionLabel: string,
+  adjustmentFocus: string,
+  keepMelody = true
+): string {
+  const preserve = keepMelody
+    ? 'Keep the existing lead melody, BPM, and vocal timbre completely intact.'
+    : 'Preserve the harmonic progression and mood while elevating the melodic phrasing.';
+  return [
+    `[Flow Music Section Edit · ${sectionLabel}]`,
+    preserve,
+    `Target adjustment on ${sectionLabel}: ${adjustmentFocus}.`,
+    'Maintain clean 48kHz stereo headroom and seamless transition into adjacent sections.',
+  ].join('\n');
+}
+
+/**
+ * Visual Bible generator for Google Flow Veo "Ingredients to Video" visual consistency.
+ */
+export function buildVisualBible(
+  project: CreatorProject,
+  artist?: VirtualArtist | null
+): VisualBible {
+  const recipe = MUSIC_RECIPES.find((r) => r.id === project.recipeId) || MUSIC_RECIPES[0];
+  const cleanImagery = stripArtistNamesForSafePrompt(
+    project.coreImagery || project.userIdea || recipe.visualAtmosphere
+  );
+  const title = stripArtistNamesForSafePrompt(project.title || 'Untitled');
+  const lockedSubject = artist?.englishAppearanceLock
+    ? `Visual Ingredient #1 (LOCKED ARTIST ${artist.stageName} / ${artist.consistencyCode}): ${stripArtistNamesForSafePrompt(artist.englishAppearanceLock)}. Maintain 100% identical face geometry, hairstyle, gender, and signature wardrobe (${artist.wardrobeSignature}) across every single shot of the album and MV.`
+    : `Visual Ingredient #1 (Subject/Silhouette): Solitary expressive East Asian protagonist in understated wool coat, candid editorial film portrait, natural skin texture, quiet emotion matching "${cleanImagery}", shot on 50mm f/1.4 lens, 35mm Kodak Portra film aesthetic, clean neutral background for Flow Ingredients locking.`;
+
+  return {
+    artDirection: `${recipe.visualAtmosphere}, editorial 35mm cinema still for "${title}", restrained tactile grain, no glossy CGI`,
+    protagonistPrompt: lockedSubject,
+    environmentPrompt: `Visual Ingredient #2 (World/Set): ${recipe.visualAtmosphere}, anchored around "${cleanImagery}", atmospheric practical tungsten and soft window light, shallow depth of field, architectural symmetry, ultra-consistent color grading reference.`,
+    colorAnchor: 'Deep charcoal shadows, warm amber tungsten highlights, muted film slate midtones',
+    lightingStyle: 'Motivated practical light, soft rim separation, gentle atmospheric haze, zero neon clutter',
+    cameraSignature: 'Anamorphic 35mm cinema lens, slow deliberate dolly & handheld micro-breathing, 24fps cadence',
+  };
+}
+
+/**
+ * Generates an official 3-view + studio headshot Character Sheet prompt for a DAVYLAB virtual artist
+ * so the creator can lock this digital human as a permanent Flow Veo Ingredient.
+ */
+export function buildArtistCharacterSheetPrompt(artist: VirtualArtist): string {
+  return [
+    `Create a photorealistic 35mm film character consistency reference sheet (front portrait, 3/4 side profile, and medium upper-body singing stance) for virtual recording artist "${artist.stageName}" (${artist.englishName}, Code: ${artist.consistencyCode}).`,
+    `Locked Physical Identity: ${stripArtistNamesForSafePrompt(artist.englishAppearanceLock)}.`,
+    `Signature Wardrobe: ${artist.wardrobeSignature}.`,
+    `Lighting & Medium: Soft neutral studio key light, authentic skin texture, natural hair strands, Kodak Portra 400 subtle grain, clean warm charcoal backdrop, strictly consistent facial proportions across all three angles for Google Flow Ingredients-to-Video locking.`,
+  ].join('\n');
+}
+
+/**
+ * Flow Music track extension command keeping the exact locked artist voice & arrangement.
+ */
+export function buildTrackExtendCommand(
+  project: CreatorProject,
+  artist?: VirtualArtist | null,
+  targetDuration = '3:30–3:55 full album version'
+): string {
+  const voiceLock = artist?.englishVoiceDna
+    ? `Strictly preserve the exact locked vocalist timbre (${artist.consistencyCode}: ${stripArtistNamesForSafePrompt(artist.englishVoiceDna)}).`
+    : 'Strictly preserve the exact lead vocalist timbre, key, and BPM of the currently selected short take.';
+  const tailLyricsMatch = project.lyrics.match(/(\[Verse 2\][\s\S]*|\[Bridge\][\s\S]*)/i);
+  const tailLyrics = tailLyricsMatch ? tailLyricsMatch[0].trim() : '';
+  const lines = [
+    `[Flow Music Extend · ONLY FOR CONTINUING AN EXISTING SHORT TAKE OF "${project.title || 'Untitled'}"]`,
+    `Seamlessly extend the selected short take of "${project.title || 'Untitled'}" into a complete ${targetDuration}.`,
+    voiceLock,
+    'Add an instrumental turnaround -> [Verse 2] -> atmospheric [Bridge] -> elevated [Final Chorus] with lush harmony layers -> smooth natural 15s [Outro] fade.',
+    'Zero voice drift, zero tempo jump, cohesive 48kHz stereo master continuity.',
+  ];
+  if (project.vocalType !== 'instrumental' && tailLyrics) {
+    lines.push('', 'Continue with these remaining sections verbatim:', tailLyrics);
+  }
+  return lines.join('\n');
+}
+
+/**
+ * Digital Human Singing Performance MV Shotlist locked to Ingredient #1 (Virtual Artist).
+ */
+export function buildDigitalHumanPerformanceShots(
+  project: CreatorProject,
+  artist: VirtualArtist
+): MtvShotItem[] {
+  const recipe = MUSIC_RECIPES.find((r) => r.id === project.recipeId) || MUSIC_RECIPES[0];
+  const cleanImagery = stripArtistNamesForSafePrompt(
+    project.coreImagery || project.userIdea || recipe.visualAtmosphere
+  );
+  const title = stripArtistNamesForSafePrompt(project.title || 'Untitled');
+  const idTag = `Locked Artist Ingredient #1 (${artist.stageName} / ${artist.consistencyCode})`;
+
+  return [
+    {
+      id: 'dh-perf-1',
+      section: `数字人主唱开场 · ${artist.stageName} 麦克风定场`,
+      durationSec: 6,
+      beatAnchor: '00:00 – Intro / First Breath',
+      cameraMove: 'Slow cinematic push-in toward studio condenser mic',
+      sceneBuilderCue: `必传 ${idTag} 定妆照 + Ingredient #2 场景图，锁死脸部与穿搭`,
+      prompt: `Intimate 35mm music video opening performance shot. ${idTag} standing calmly before a vintage brass studio microphone in ${recipe.visualAtmosphere} (${cleanImagery}). Subtle breathing, poised eye contact, warm tungsten rim light, exact facial and wardrobe continuity.`,
+    },
+    {
+      id: 'dh-perf-2',
+      section: `主歌深情演唱特写 · ${artist.stageName} 情绪叙事`,
+      durationSec: 6,
+      beatAnchor: 'Verse · Emotional Vocal Delivery',
+      cameraMove: '50mm shallow-DOF gentle lateral drift',
+      sceneBuilderCue: 'Scene Builder → Jump To 保持完全相同的数字人五官与光影角度，轻微自然演唱口型与头部律动',
+      prompt: `Expressive close-up singing performance shot of ${idTag} passionately singing the verse of "${title}". Natural subtle lip and jaw singing motion, genuine micro-expressions, consistent hairstyle and outfit (${artist.wardrobeSignature}), soft atmospheric bokeh.`,
+    },
+    {
+      id: 'dh-perf-3',
+      section: `副歌高潮主舞台 · ${artist.stageName} 标志性演出`,
+      durationSec: 8,
+      beatAnchor: 'Chorus Drop · Peak Highlight (可同步作宣传片)',
+      cameraMove: 'Fluid 120-degree orbit around performing artist',
+      sceneBuilderCue: 'Scene Builder → Jump To 强化情绪张力与舞台光束，保留 100% 同一角色特征',
+      prompt: `Iconic chorus climax music video shot featuring ${idTag} singing with full emotional release for "${title}". Sweeping warm amber practical lights and atmospheric haze in "${cleanImagery}", fluid cinematic camera orbit, zero character drift, 35mm anamorphic film grain.`,
+    },
+    {
+      id: 'dh-perf-4',
+      section: `尾奏余韵定格 · ${artist.stageName} 品牌落版`,
+      durationSec: 6,
+      beatAnchor: 'Outro · Produced by DAVYLAB Endcard',
+      cameraMove: 'Slow pull-back to silhouette wide shot',
+      sceneBuilderCue: 'Scene Builder → Extend 留白上方空间叠印艺名与 Produced by DAVYLAB 署名',
+      prompt: `Poetic closing performance shot of ${idTag} finishing the final note of "${title}" in "${cleanImagery}". Gentle camera pull-back into atmospheric wide frame with clean upper negative space for editorial album credits, warm fading glow.`,
+    },
+  ];
+}
+
+export function formatArtistProducerCredit(
+  artist?: VirtualArtist | null,
+  fallbackArtistName?: string
+): string {
+  const lead = (artist?.stageName || fallbackArtistName || 'DAVYLAB Artist').trim();
+  if (/DAVYLAB/i.test(lead)) return lead;
+  return `${lead} · Produced by DAVYLAB`;
+}
+
+export function formatComplianceStamp(
+  artist?: VirtualArtist | null,
+  fallbackArtistName?: string
+): string {
+  const year = new Date().getFullYear();
+  return `© ${year} ${formatArtistProducerCredit(artist, fallbackArtistName)} · AI 辅助创作（含 SynthID 溯源）`;
+}
+
+/**
+ * Generates tiered MV / Promo Teaser shotlists aligned to Google Flow Scene Builder.
+ */
+export function buildTieredMvShots(
+  project: CreatorProject,
+  tier: MvTierMode
+): MtvShotItem[] {
+  const recipe = MUSIC_RECIPES.find((r) => r.id === project.recipeId) || MUSIC_RECIPES[0];
+  const cleanImagery = stripArtistNamesForSafePrompt(
+    project.coreImagery || project.userIdea || recipe.visualAtmosphere
+  );
+  const title = stripArtistNamesForSafePrompt(project.title || 'Untitled');
+  const bible = project.visualBible || buildVisualBible(project);
+
+  if (tier === 'loop-ambient') {
+    return [
+      {
+        id: 'mv-loop-1',
+        section: '全曲循环氛围视觉（极省积分 · 1 镜头）',
+        durationSec: 8,
+        beatAnchor: '00:00 – Full Track Loop',
+        cameraMove: 'Locked tripod + subtle micro parallax',
+        sceneBuilderCue: 'Flow Ingredients-to-Video → 设为无缝循环背景 + 叠加 Sonic 动态歌词',
+        prompt: `Seamless 8s loopable ambient cinema visualizer for "${title}". Anchor to Visual Ingredients (#1 & #2). ${recipe.visualAtmosphere} (${cleanImagery}). ${bible.lightingStyle}. Gentle continuous motion (rain ripples, drifting mist, soft light flicker), ${bible.cameraSignature}.`,
+      },
+    ];
+  }
+
+  if (tier === 'promo-teaser') {
+    return [
+      {
+        id: 'promo-1',
+        section: '宣传片 镜头 1 · 3秒悬念钩子',
+        durationSec: 5,
+        beatAnchor: `Highlight +00s (Hook Intro)`,
+        cameraMove: 'Slow push-in close-up',
+        sceneBuilderCue: 'Ingredients #1+#2 导入 → 选 9:16 竖屏或 16:9 横屏，360p 试拍满意后切 720p',
+        prompt: `Opening 5s music promo teaser hook for "${title}". Using Ingredients #1 & #2: intimate close-up with atmospheric anticipation, "${cleanImagery}", ${bible.lightingStyle}, ${bible.cameraSignature}.`,
+      },
+      {
+        id: 'promo-2',
+        section: '宣传片 镜头 2 · 黄金副歌情绪爆发',
+        durationSec: 5,
+        beatAnchor: `Highlight +05s (Chorus Drop)`,
+        cameraMove: 'Fluid lateral tracking shot',
+        sceneBuilderCue: 'Scene Builder → Jump To 承接镜头 1 光影与人物服化道，卡在副歌第一拍切换',
+        prompt: `Emotional climax 5s music teaser shot for "${title}". Keep exact character & palette from Ingredient #1/#2. Sweeping luminous atmosphere, heightened motion synced to chorus swell, "${cleanImagery}", ${bible.cameraSignature}.`,
+      },
+      {
+        id: 'promo-3',
+        section: '宣传片 镜头 3 · 余韵留白落版（叠歌名/二维码）',
+        durationSec: 5,
+        beatAnchor: `Highlight +10s (Title Endcard)`,
+        cameraMove: 'Gentle pull-back wide shot',
+        sceneBuilderCue: 'Scene Builder → Extend 5s 留出上方 30% 干净构图区域给 Sonic 落版标题',
+        prompt: `Lingering 5s end-card shot for "${title}" promo trailer. Same world & color anchor (${bible.colorAnchor}), calm pull-back framing leaving clean negative space in upper third for editorial typography, fading warm light.`,
+      },
+    ];
+  }
+
+  if (tier === 'highlight-mv') {
+    return [
+      {
+        id: 'hl-1',
+        section: 'Intro · 氛围定场',
+        durationSec: 6,
+        beatAnchor: '00:00 – 00:15',
+        cameraMove: 'Wide establishing slow dolly-in',
+        sceneBuilderCue: 'Flow Ingredients-to-Video (Ingredient #2 主场景定调)',
+        prompt: `Wide establishing cinematic shot for "${title}" Intro. ${recipe.visualAtmosphere}, "${cleanImagery}". ${bible.lightingStyle}, ${bible.cameraSignature}.`,
+      },
+      {
+        id: 'hl-2',
+        section: 'Verse · 主歌叙事推进',
+        durationSec: 8,
+        beatAnchor: '00:15 – 00:45',
+        cameraMove: 'Medium handheld intimate follow',
+        sceneBuilderCue: 'Scene Builder → Jump To 引入 Ingredient #1 主角进入主场景',
+        prompt: `Intimate narrative medium shot for Verse of "${title}". Maintain exact subject from Ingredient #1 in Ingredient #2 set (${cleanImagery}), subtle gaze and breathing motion, shallow DOF, 35mm film grain.`,
+      },
+      {
+        id: 'hl-3',
+        section: 'Chorus · 副歌高潮释放',
+        durationSec: 8,
+        beatAnchor: '00:45 – 01:25',
+        cameraMove: 'Sweeping crane / orbit motion',
+        sceneBuilderCue: 'Scene Builder → Jump To 强化光影流动与情绪张力',
+        prompt: `Luminous emotional climax shot for Chorus of "${title}". Consistent Ingredient #1/#2 look, dynamic wind and glowing practical light reflections, heightened cinema energy, ${bible.cameraSignature}.`,
+      },
+      {
+        id: 'hl-4',
+        section: 'Bridge · 情绪转折留白',
+        durationSec: 6,
+        beatAnchor: '01:25 – 02:00',
+        cameraMove: 'Slow silhouette pan',
+        sceneBuilderCue: 'Scene Builder → Jump To 切入细腻空镜或剪影过渡',
+        prompt: `Poetic atmospheric cutaway & silhouette transition for Bridge of "${title}". Matching color anchor (${bible.colorAnchor}), tactile environmental details echoing "${cleanImagery}", quiet emotional suspension.`,
+      },
+      {
+        id: 'hl-5',
+        section: 'Outro · 尾奏治愈收束',
+        durationSec: 6,
+        beatAnchor: '02:00 – End',
+        cameraMove: 'Lingering slow pull-back',
+        sceneBuilderCue: 'Scene Builder → 最终定格淡出，导出至 studio-render 合成完整音画',
+        prompt: `Peaceful lingering pull-back outro shot for "${title}". Same Ingredient #1/#2 visual universe, soft golden-hour/nightfade glow, tranquil resolution, 35mm cinema finish.`,
+      },
+    ];
+  }
+
+  // full-narrative (8 shots)
+  return [
+    {
+      id: 'full-1',
+      section: '01 · Intro 序幕世界观',
+      durationSec: 6,
+      beatAnchor: '00:00 – 00:15',
+      cameraMove: 'Wide establishing crane down',
+      sceneBuilderCue: 'Ingredient #2 场景锚定建立整片色调',
+      prompt: `Cinematic opening wide shot for "${title}". ${recipe.visualAtmosphere} (${cleanImagery}). ${bible.lightingStyle}, ${bible.cameraSignature}.`,
+    },
+    {
+      id: 'full-2',
+      section: '02 · Verse 1 主角登场',
+      durationSec: 6,
+      beatAnchor: '00:15 – 00:35',
+      cameraMove: 'Medium tracking left-to-right',
+      sceneBuilderCue: 'Scene Builder → Jump To 挂载 Ingredient #1 主角',
+      prompt: `Character introduction shot for "${title}" Verse 1. Ingredient #1 walking through Ingredient #2 setting (${cleanImagery}), candid unposed realism, 35mm film grain.`,
+    },
+    {
+      id: 'full-3',
+      section: '03 · Pre-Chorus 情绪蓄力',
+      durationSec: 5,
+      beatAnchor: '00:35 – 00:50',
+      cameraMove: 'Tight close-up slow push',
+      sceneBuilderCue: 'Scene Builder → Jump To 推近眼部/手部微动作',
+      prompt: `Intimate close-up building quiet anticipation for "${title}" Pre-Chorus. Exact Ingredient #1 continuity, shimmering light reflection, tactile depth of field.`,
+    },
+    {
+      id: 'full-4',
+      section: '04 · Chorus 1 首次爆发',
+      durationSec: 8,
+      beatAnchor: '00:50 – 01:20',
+      cameraMove: 'Fluid 180-degree orbit',
+      sceneBuilderCue: 'Scene Builder → 副歌高光落点，可复用于短视频切片',
+      prompt: `Sweeping emotional chorus centerpiece for "${title}". Consistent Ingredient #1/#2 world, rich atmospheric motion, glowing highlights, ${bible.cameraSignature}.`,
+    },
+    {
+      id: 'full-5',
+      section: '05 · Verse 2 回忆与意象空镜',
+      durationSec: 6,
+      beatAnchor: '01:20 – 01:45',
+      cameraMove: 'Macro slow drift',
+      sceneBuilderCue: 'Scene Builder → 插入电影感环境意象镜头丰富剪辑节奏',
+      prompt: `Poetic environmental B-roll vignette for "${title}" Verse 2. Symbolic details from "${cleanImagery}", exact palette (${bible.colorAnchor}), soft natural shadows.`,
+    },
+    {
+      id: 'full-6',
+      section: '06 · Bridge 戏剧张力转折',
+      durationSec: 6,
+      beatAnchor: '01:45 – 02:10',
+      cameraMove: 'Dramatic low-angle slow tilt',
+      sceneBuilderCue: 'Scene Builder → Jump To 光影对比增强，准备最后一次副歌',
+      prompt: `Dramatic emotional turning point for "${title}" Bridge. Ingredient #1 framed in architectural light shaft within Ingredient #2 world, poignant stillness.`,
+    },
+    {
+      id: 'full-7',
+      section: '07 · Final Chorus 终极释放',
+      durationSec: 8,
+      beatAnchor: '02:10 – 02:45',
+      cameraMove: 'Dynamic sweeping pullback to wide',
+      sceneBuilderCue: 'Scene Builder → 全片最高潮镜头，衔接尾奏',
+      prompt: `Climactic final chorus sequence for "${title}". Full emotional release in Ingredient #1/#2 universe, luminous warm-cool balance, breathtaking cinema composition.`,
+    },
+    {
+      id: 'full-8',
+      section: '08 · Outro 电影余韵落幕',
+      durationSec: 6,
+      beatAnchor: '02:45 – End',
+      cameraMove: 'Static poetic wide fade',
+      sceneBuilderCue: 'Scene Builder → Extend 留白收尾，预留 DAVYLAB 出品致谢字幕区',
+      prompt: `Quiet poetic closing shot for "${title}" Outro. Lingering wide frame of "${cleanImagery}", gentle dying light, timeless 35mm cinema ending.`,
+    },
+  ];
+}
+
+export function buildAllInOneFlowVideoPackage(
+  project: CreatorProject,
+  tier: MvTierMode,
+  quality: VeoQualityMode
+): string {
+  const bible = project.visualBible || buildVisualBible(project);
+  const totalCredits = estimateProjectVideoCredits(project.shots, quality);
+  const totalSec = project.shots.reduce((a, b) => a + b.durationSec, 0);
+  const lines = [
+    `=== GOOGLE FLOW / VEO 专业视频制作指令包 ===`,
+    `作品：《${project.title || '未命名曲目'}》 · ${formatWorkCredit(project.artistName)}`,
+    `制作档位：${tier} ｜ 渲染质量：${quality === '360p-draft' ? '360p 省分试拍 (~1分/秒)' : '720p 正片成片 (~3分/秒)'}`,
+    `镜头总时长：${totalSec}s ｜ 预估 Flow 视频积分：~${totalCredits} Credits`,
+    ``,
+    `--- STEP A: 先在 Flow / Imagen 生成 2 张 Ingredients 视觉母版图（锁死人物与画风一致） ---`,
+    `[Ingredient #1 主体参考] ${bible.protagonistPrompt}`,
+    `[Ingredient #2 场景参考] ${bible.environmentPrompt}`,
+    `[色卡与布光锚点] ${bible.colorAnchor} | ${bible.lightingStyle}`,
+    ``,
+    `--- STEP B: 在 Flow Scene Builder 按时间轴逐镜生成（建议先 360p 试拍，满意再切 720p） ---`,
+    ...project.shots.map(
+      (s, i) =>
+        `[Shot ${i + 1} · ${s.section}] (${s.durationSec}s | ${s.beatAnchor || '按节拍对齐'})\n` +
+        `Scene Builder 衔接：${s.sceneBuilderCue || 'Jump To 承接上一镜光影'}\n` +
+        `Prompt: ${s.prompt}`
+    ),
+  ];
+  return lines.join('\n\n');
 }

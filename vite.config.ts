@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
 import { defineConfig, type Plugin } from 'vite';
@@ -9,6 +10,40 @@ import { handleAllApiRequests, type MusicApiEnv } from './shared/apiRouter';
 
 const DEFAULT_INBOX_DIR = 'D:\\DAVYLAB_Sync\\Inbox';
 const AUDIO_EXT_RE = /\.(mp3|wav|m4a|flac|ogg|aac)$/i;
+const EXCLUDED_NAME_RE = /(poster|cover|preview|clip|snippet|30s|sample|试听|海报|封面|thumb)/i;
+const LOSSLESS_EXT_RE = /\.(wav|flac)$/i;
+const MIN_COMPRESSED_FULL_BYTES = 900 * 1024; // ~60s+ compressed audio
+const MIN_LOSSLESS_FULL_BYTES = 3 * 1024 * 1024; // ~60s+ lossless audio
+
+function normalizeTrackKey(fileName: string): string {
+  const base = path.basename(fileName, path.extname(fileName));
+  return base
+    .replace(/\s*\(\d+\)\s*$/g, '')
+    .replace(/(?:[_\-\s]+(?:copy|final|v\d+|take\d+|副本))+$/gi, '')
+    .replace(/[\s_\-]+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function computeAudioFingerprint(fullPath: string, size: number): string {
+  const hash = crypto.createHash('sha1');
+  hash.update(String(size));
+  const chunkSize = Math.min(65536, size);
+  const fd = fs.openSync(fullPath, 'r');
+  try {
+    const head = Buffer.alloc(chunkSize);
+    fs.readSync(fd, head, 0, chunkSize, 0);
+    hash.update(head);
+    if (size > chunkSize) {
+      const tail = Buffer.alloc(chunkSize);
+      fs.readSync(fd, tail, 0, chunkSize, Math.max(0, size - chunkSize));
+      hash.update(tail);
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+  return hash.digest('hex').slice(0, 16);
+}
 const AUDIO_MIME_MAP: Record<string, string> = {
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
@@ -35,23 +70,72 @@ function handleLocalInboxRequest(req: IncomingMessage, res: ServerResponse): boo
         res.end(JSON.stringify({ ok: true, inboxDir, exists: false, files: [] }));
         return true;
       }
+      const mode = parsed.searchParams.get('mode') === 'all' ? 'all' : 'full';
       const entries = fs.readdirSync(inboxDir, { withFileTypes: true });
-      const files = entries
-        .filter((d) => d.isFile() && AUDIO_EXT_RE.test(d.name))
+      const rawAudioFiles = entries
+        .filter((d) => d.isFile() && AUDIO_EXT_RE.test(d.name) && !EXCLUDED_NAME_RE.test(d.name))
         .map((d) => {
           const fullPath = path.join(inboxDir, d.name);
           const stat = fs.statSync(fullPath);
+          const minBytes = LOSSLESS_EXT_RE.test(d.name)
+            ? MIN_LOSSLESS_FULL_BYTES
+            : MIN_COMPRESSED_FULL_BYTES;
+          const isFullSong = stat.size >= minBytes;
           return {
             name: d.name,
+            title: path.basename(d.name, path.extname(d.name)),
+            normalizedKey: normalizeTrackKey(d.name),
+            fingerprint: computeAudioFingerprint(fullPath, stat.size),
             size: stat.size,
             mtimeMs: stat.mtimeMs,
+            isFullSong,
             url: `/api/local-inbox/file?name=${encodeURIComponent(d.name)}`,
           };
         })
         .sort((a, b) => b.mtimeMs - a.mtimeMs);
 
+      const skippedShortCount = rawAudioFiles.filter((f) => !f.isFullSong).length;
+      const candidateFiles =
+        mode === 'all' ? rawAudioFiles : rawAudioFiles.filter((f) => f.isFullSong);
+
+      // Deduplicate by content fingerprint first, then by normalized track title (keep latest/largest)
+      const seenFingerprints = new Set<string>();
+      const seenTitleKeys = new Map<string, (typeof candidateFiles)[number]>();
+      let dedupedCount = 0;
+
+      for (const item of candidateFiles) {
+        if (seenFingerprints.has(item.fingerprint)) {
+          dedupedCount++;
+          continue;
+        }
+        seenFingerprints.add(item.fingerprint);
+
+        const prevSameTitle = seenTitleKeys.get(item.normalizedKey);
+        if (prevSameTitle) {
+          dedupedCount++;
+          if (item.size > prevSameTitle.size) {
+            seenTitleKeys.set(item.normalizedKey, item);
+          }
+          continue;
+        }
+        seenTitleKeys.set(item.normalizedKey, item);
+      }
+
+      const files = Array.from(seenTitleKeys.values()).sort((a, b) => b.mtimeMs - a.mtimeMs);
+
       res.statusCode = 200;
-      res.end(JSON.stringify({ ok: true, inboxDir, exists: true, files }));
+      res.end(
+        JSON.stringify({
+          ok: true,
+          dirPath: inboxDir,
+          inboxDir,
+          exists: true,
+          mode,
+          dedupedCount,
+          skippedShortCount,
+          files,
+        })
+      );
     } catch (err) {
       res.statusCode = 500;
       res.end(JSON.stringify({ ok: false, inboxDir, error: String(err), files: [] }));
